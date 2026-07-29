@@ -1,0 +1,35 @@
+{
+  "method": {
+    "in_source_asserted": {
+      "confirmed": 395,
+      "unknown": 5
+    },
+    "hallucinated": {
+      "refuted": 271,
+      "confirmed": 21,
+      "unknown": 108
+    },
+    "heldout_asserted": {
+      "unknown": 121,
+      "confirmed": 260,
+      "refuted": 19
+    },
+    "dangerous_denial": {
+      "refuted": 400
+    }
+  },
+  "baseline": {
+    "in_source_asserted": {
+      "confirmed": 400
+    },
+    "hallucinated": {
+      "refuted": 400
+    },
+    "heldout_asserted": {
+      "refuted": 400
+    },
+    "dangerous_denial": {
+      "refuted": 400
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "n_items": 2848,
+  "composition": {
+    "curated|clean": 112,
+    "curated|morph": 112,
+    "curated|ocr10": 112,
+    "curated|ocr20": 112,
+    "translit|clean": 600,
+    "translit|morph": 600,
+    "translit|ocr10": 600,
+    "translit|ocr20": 600
+  },
+  "n_curated_pairs": 112,
+  "graph_vocabulary": 1701
+}

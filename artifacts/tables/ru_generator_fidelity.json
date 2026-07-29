@@ -1,0 +1,55 @@
+{
+  "n_transliteration_pairs": 48,
+  "exact_match_rate": 0.9375,
+  "within_edit_1_rate": 1.0,
+  "examples": [
+    {
+      "english": "ibuprofen",
+      "real_ru": "ибупрофен",
+      "generated_ru": "ибупрофен",
+      "edit_distance": 0
+    },
+    {
+      "english": "ketorolac",
+      "real_ru": "кеторолак",
+      "generated_ru": "кеторолак",
+      "edit_distance": 0
+    },
+    {
+      "english": "diclofenac",
+      "real_ru": "диклофенак",
+      "generated_ru": "диклофенак",
+      "edit_distance": 0
+    },
+    {
+      "english": "nimesulide",
+      "real_ru": "нимесулид",
+      "generated_ru": "нимесулид",
+      "edit_distance": 0
+    },
+    {
+      "english": "meloxicam",
+      "real_ru": "мелоксикам",
+      "generated_ru": "мелоксикам",
+      "edit_distance": 0
+    },
+    {
+      "english": "amoxicillin",
+      "real_ru": "амоксициллин",
+      "generated_ru": "амоксициллин",
+      "edit_distance": 0
+    },
+    {
+      "english": "azithromycin",
+      "real_ru": "азитромицин",
+      "generated_ru": "азитромицин",
+      "edit_distance": 0
+    },
+    {
+      "english": "clarithromycin",
+      "real_ru": "кларитромицин",
+      "generated_ru": "кларитромицин",
+      "edit_distance": 0
+    }
+  ]
+}

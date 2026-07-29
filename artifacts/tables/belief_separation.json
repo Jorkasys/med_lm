@@ -1,0 +1,7 @@
+{
+  "belief_auroc": 0.8533668750000001,
+  "recoverable_gap_frac": 0.7225,
+  "correctly_doubted_neg_frac": 0.557,
+  "held_mean_p": 0.7162949767435663,
+  "neg_mean_p": 0.3107886349693086
+}

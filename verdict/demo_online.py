@@ -1,0 +1,92 @@
+"""
+Hands-on demo of the supervised online pipeline ("LLM under supervision").
+
+    python demo_online.py                      # canned demo (faithful + hallucinated)
+    python demo_online.py Aspirin Warfarin     # verify a specific pair
+    python demo_online.py --real Aspirin Warfarin   # force the fine-tuned Qwen backend
+
+With no ML deps it uses a deterministic fact-template backend; with torch+peft and
+the LoRA adapter present it uses the fine-tuned Qwen2.5-3B. The verifier is identical
+either way — that is the whole point.
+"""
+from __future__ import annotations
+
+import sys
+import pickle
+
+from graph_build import load
+from config import CACHE_DIR
+from link_prediction import load_bundle, build_calibrated_belief
+from negatives import build_epistemic_negatives, sample_hard_negatives
+from online import (SupervisedAssistant, ScriptedBackend, FactTemplateBackend,
+                    TransformersBackend, auto_backend)
+
+
+def build_assistant(backend):
+    G, edge_types, stats, degrees, dominant = load()
+    with open(CACHE_DIR / "node_effect_profiles.pkl", "rb") as f:
+        node_profiles = pickle.load(f)
+    bundle, _ = load_bundle()
+    belief = build_calibrated_belief(G, node_profiles, dominant, bundle, seed=1)
+    epi, _ = build_epistemic_negatives(G, max_pairs=3000)
+    asst = SupervisedAssistant(G, edge_types, belief_lp=belief,
+                               epistemic_neg=set(frozenset(p) for p in epi),
+                               backend=backend, band=(0.34, 0.66))
+    return G, edge_types, asst
+
+
+def _print(sa, asst):
+    print(f"\nBackend: {sa.backend}")
+    print(f"Drugs identified: {sa.drugs}")
+    print("Deterministic facts from the graph:")
+    for f in sa.facts:
+        print("   -", f)
+    print("\nRaw model answer:\n  ", sa.raw_answer)
+    print("\nVerification map:")
+    print("  ", sa.annotated_answer.replace("\n", "\n   "))
+    print(f"\nSafety flag: {sa.safety_flag}")
+    print("Response served to the user:\n")
+    print(asst.safe_response(sa))
+
+
+def canned_demo(asst, edge_types, G):
+    def one_word(p):
+        a, b = tuple(p); return " " not in a and " " not in b
+    real = next(tuple(k) for k in edge_types if one_word(k))
+    fake = next((a, b) for a, b in sample_hard_negatives(G, 8, seed=5)
+                if " " not in a and " " not in b)
+
+    print("=" * 70); print("DEMO 1 — faithful answer about a REAL interaction")
+    asst.backend = ScriptedBackend(
+        f"Yes, {real[0]} interacts with {real[1]}; use caution when combining them.")
+    _print(asst.answer("can I combine them?", drugs=list(real)), asst)
+
+    print("\n" + "=" * 70); print("DEMO 2 — HALLUCINATED interaction (invented by the model)")
+    asst.backend = ScriptedBackend(
+        f"{fake[0]} strongly interacts with {fake[1]} and can cause severe bleeding.")
+    _print(asst.answer("is this dangerous?", drugs=list(fake)), asst)
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    force_real = "--real" in args
+    args = [a for a in args if a != "--real"]
+
+    if force_real:
+        backend = TransformersBackend()
+    else:
+        backend = auto_backend()
+
+    G, edge_types, asst = build_assistant(backend)
+
+    if len(args) >= 2:
+        a, b = args[0], args[1]
+        # let the real backend generate; scripted/template fall back to facts
+        sa = asst.answer(f"Is there an interaction between {a} and {b}?", drugs=[a, b])
+        _print(sa, asst)
+    else:
+        canned_demo(asst, edge_types, G)
+
+
+if __name__ == "__main__":
+    main()

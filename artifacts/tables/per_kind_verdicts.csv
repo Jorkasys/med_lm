@@ -1,0 +1,7 @@
+system,item_kind,confirmed,refuted,unknown
+VERDICT,negative,70,1696,734
+VERDICT,heldout_true,1638,167,695
+VERDICT,in_source_true,2496,0,4
+baseline,negative,0,2500,0
+baseline,heldout_true,0,2500,0
+baseline,in_source_true,2500,0,0

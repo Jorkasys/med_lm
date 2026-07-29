@@ -1,0 +1,16 @@
+{
+  "ece_all": 0.04369145732775437,
+  "ece_completion_only": 0.05053718599163149,
+  "operating_band": [
+    0.2979381443298969,
+    0.702061855670103
+  ],
+  "epistemic_negatives": {
+    "definition": "unconnected pairs, both endpoints degree >= q0.75 (345 interactions)",
+    "n_well_studied_nodes": 427,
+    "degree_threshold": 345.0,
+    "size": 4000,
+    "status": "heuristic modelling choice; not a gold verified-absent set"
+  },
+  "note_negative_class": "The 'negative' eval class is hard non-edges treated as 'no interaction'. Since absence != known-absence (open world), some may be true unrecorded edges; the false-positive rate is therefore a conservative LOWER bound on hallucination-catching."
+}

@@ -1,0 +1,26 @@
+{
+  "ablation_delta": {
+    "aupr_gain_logreg": 0.0036574437429299778,
+    "aupr_gain_gbdt": 0.0012958077550073721,
+    "auroc_gain_gbdt": 0.0014397000000001547
+  },
+  "hard_negative_delta": {
+    "aupr_gain_typed": 0.006344773527265257,
+    "auroc_gain_typed": 0.009827817571122055
+  },
+  "feature_importance": {
+    "deg_min_log": -10.42299111050549,
+    "deg_max_log": 9.083771817033046,
+    "pref_attachment_log": 6.3940562801951515,
+    "adamic_adar": 4.048083981339067,
+    "common_neighbors": -3.7079681740338906,
+    "deg_v_log": -1.2877812478340898,
+    "jaccard": 1.0185967337290949,
+    "max_shared_motif_log": 0.9779464918190688,
+    "deg_u_log": -0.7215479485744697,
+    "shared_dominant": -0.13389645206786255,
+    "shared_effect_jaccard": 0.04410428722132149,
+    "n_shared_effects": -0.035074133865497195,
+    "resource_alloc": 0.031799832681883924
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "V": 1701,
+  "E_unique_pairs": 191135,
+  "E_typed_statements": 191541,
+  "possible_pairs": 1445850,
+  "density": 0.13219559428709757,
+  "covered_pct": 13.219559428709756,
+  "uncovered_pairs": 1254715,
+  "uncovered_pct": 86.78044057129024,
+  "mean_degree": 224.73251028806584,
+  "median_degree": 183,
+  "max_degree": 912,
+  "min_degree": 1,
+  "triples_possible": 818833050,
+  "quintuples_possible": 117973617328665,
+  "direction_distribution": {
+    "increase": 129800,
+    "decrease": 60733,
+    "null": 1008
+  },
+  "n_distinct_effects": 63,
+  "medicine_reference_coverage": {
+    "unique_substances_in_reference": 1141,
+    "substances_with_graph_node": 591,
+    "substances_without_node": 550,
+    "fraction_without_node": 0.4820333041191937
+  }
+}
