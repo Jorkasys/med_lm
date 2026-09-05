@@ -123,6 +123,17 @@ def test_verifier_truth_table():
     c_wrongtype = Claim("A", "B", "anticoagulant", None, "exists", "")
     check("wrong effect type on a real edge -> not CONFIRMED",
           ow.verify(c_wrongtype).verdict != CONFIRMED)
+    # direction mismatch on the right type must not fully confirm either
+    c_wrongdir = Claim("A", "B", "qt_prolonging", "decrease", "exists", "")
+    check("wrong direction on a real typed edge -> not CONFIRMED",
+          ow.verify(c_wrongdir).verdict != CONFIRMED)
+    c_rightdir = Claim("A", "B", "qt_prolonging", "increase", "exists", "")
+    check("right type + direction on a real edge -> CONFIRMED",
+          ow.verify(c_rightdir).verdict == CONFIRMED)
+    check("every verdict carries an explanation",
+          all(ow.verify(c).explanation for c in (c_exists, c_fake, c_rightdir)))
+    check("predicted-edge explanation names common neighbours",
+          "common neighbours" in ow.verify(c_fake).explanation)
 
 
 def test_calibration_and_rc():
@@ -187,6 +198,14 @@ def test_negatives_and_graph():
     check("hard negatives are genuinely non-edges",
           all(not G.has_edge(u, v) for u, v in hn))
     check("hard negatives are distinct pairs", len({frozenset(p) for p in hn}) == len(hn))
+    # the randomised sampler must honour `avoid` and not be node-order deterministic
+    hn_avoid = sample_hard_negatives(G, 300, seed=6, avoid={frozenset(p) for p in hn})
+    check("sample_hard_negatives honours `avoid`",
+          not ({frozenset(p) for p in hn} & {frozenset(p) for p in hn_avoid}))
+    big_a = {frozenset(p) for p in sample_hard_negatives(G, 20000, seed=1)}
+    big_b = {frozenset(p) for p in sample_hard_negatives(G, 20000, seed=2)}
+    check("hard-negative universe is larger than one draw (randomised pool)",
+          len(big_a | big_b) > 1.25 * len(big_a), f"{len(big_a)} vs {len(big_a | big_b)}")
     adj = {n: set(G.neighbors(n)) for n in G.nodes()}
     med_cn = np.median([len(adj[u] & adj[v]) for u, v in hn])
     ln = sample_lp_negatives(G, 300, strategy="degree_matched", seed=5)
@@ -221,6 +240,59 @@ def test_claim_extraction():
     check("negated belief -> polarity 'none'", c and c[0].polarity == "none", str(c))
     check("a sentence with one drug yields no claim",
           extract_claims("Warfarin is an anticoagulant.", vocab) == [])
+    check("a question yields no claim",
+          extract_claims("Does Warfarin interact with Aspirin?", vocab) == [])
+    vocab3 = make_vocab_index(["Warfarin", "Aspirin", "Ibuprofen"])
+    c3 = extract_claims("Warfarin interacts with both Aspirin and Ibuprofen.", vocab3)
+    check("a three-drug sentence yields a claim per pair",
+          {frozenset((x.drug_a, x.drug_b)) for x in c3} ==
+          {frozenset(("Warfarin", "Aspirin")), frozenset(("Warfarin", "Ibuprofen")),
+           frozenset(("Aspirin", "Ibuprofen"))}, str(c3))
+
+
+def test_split_belief_protocol():
+    print("\n[link_prediction] leak-free per-split belief")
+    import random
+    import networkx as nx
+    from graph_build import load
+    from link_prediction import build_split_belief, BELIEF_CLIP
+    from negatives import sample_hard_negatives
+    G, edge_types, *_ = load()
+    edges = [tuple(e) for e in G.edges()]
+    random.Random(3).shuffle(edges)
+    held = edges[:400]
+    Gw = nx.Graph(); Gw.add_nodes_from(G.nodes())
+    Gw.add_edges_from(edges[400:])
+    negs = sample_hard_negatives(Gw, 400, seed=9)
+    avoid = {frozenset(p) for p in held} | {frozenset(p) for p in negs}
+    belief = build_split_belief(Gw, edge_types, avoid=avoid, n_train=3000, n_calib=1000, seed=3)
+    check("no evaluated pair is used for training or calibration",
+          not (belief.train_pairs & avoid))
+    check("training pairs are never held-out edges",
+          not (belief.train_pairs & {frozenset(p) for p in held}))
+    p = belief(held + negs)
+    check("beliefs are clipped inside BELIEF_CLIP",
+          p.min() >= BELIEF_CLIP[0] - 1e-12 and p.max() <= BELIEF_CLIP[1] + 1e-12)
+    check("predicted beliefs stay below the observed-edge belief",
+          p.max() < 0.97)
+    from sklearn.metrics import roc_auc_score
+    y = [1] * len(held) + [0] * len(negs)
+    check("belief separates held-out edges from hard negatives (AUROC > 0.7)",
+          roc_auc_score(y, p) > 0.7, f"{roc_auc_score(y, p):.3f}")
+
+
+def test_extraction_validation():
+    print("\n[effect_types] extraction audit on a sample")
+    import pandas as pd
+    from config import INTERACTIONS_CSV
+    from effect_types import validate_extraction
+    df = pd.read_csv(INTERACTIONS_CSV).sample(3000, random_state=1)
+    summary, sample, mism = validate_extraction(df, sample_n=30)
+    check("parsed subject/object match the CSV drug columns in >= 99% of rows",
+          summary["roles_match_drug_columns"] >= 0.99, str(summary["roles_match_drug_columns"]))
+    check("direction word is present in >= 99% of rows",
+          summary["direction_word_present"] >= 0.99, str(summary["direction_word_present"]))
+    check("manual-review sample is produced", len(sample) >= 25)
 
 
 def test_gnn_gradients():
@@ -233,7 +305,8 @@ def test_gnn_gradients():
 def main():
     for fn in (test_effect_extraction, test_skeleton_properties, test_verifier_truth_table,
                test_calibration_and_rc, test_abstention_costs, test_claim_extraction,
-               test_negatives_and_graph, test_gnn_gradients):
+               test_negatives_and_graph, test_gnn_gradients, test_split_belief_protocol,
+               test_extraction_validation):
         try:
             fn()
         except Exception as exc:

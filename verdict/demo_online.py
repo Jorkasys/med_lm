@@ -22,16 +22,31 @@ from online import (SupervisedAssistant, ScriptedBackend, FactTemplateBackend,
                     TransformersBackend, auto_backend)
 
 
+def operating_band(default=(0.30, 0.70)):
+    """The abstention band selected by the pipeline for the 5% risk budget on
+    non-trivial claims (artifacts/tables/calibration.json), else a default."""
+    import json
+    from config import TABLE_DIR
+    try:
+        with open(TABLE_DIR / "calibration.json", encoding="utf-8") as f:
+            lo, hi = json.load(f)["operating_band"]
+        return (float(lo), float(hi))
+    except Exception:
+        return default
+
+
 def build_assistant(backend):
+    """The deployable assistant: the full observed graph is the working source, so
+    the cached full-graph scorer is legitimate here (no held-out edges exist).
+    The heuristic E- class is NOT used: the audit showed it disagrees with the
+    data (see artifacts/tables/epistemic_negatives_check.json)."""
     G, edge_types, stats, degrees, dominant = load()
     with open(CACHE_DIR / "node_effect_profiles.pkl", "rb") as f:
         node_profiles = pickle.load(f)
     bundle, _ = load_bundle()
     belief = build_calibrated_belief(G, node_profiles, dominant, bundle, seed=1)
-    epi, _ = build_epistemic_negatives(G, max_pairs=3000)
     asst = SupervisedAssistant(G, edge_types, belief_lp=belief,
-                               epistemic_neg=set(frozenset(p) for p in epi),
-                               backend=backend, band=(0.34, 0.66))
+                               backend=backend, band=operating_band())
     return G, edge_types, asst
 
 
@@ -80,8 +95,17 @@ def main():
     G, edge_types, asst = build_assistant(backend)
 
     if len(args) >= 2:
-        a, b = args[0], args[1]
-        # let the real backend generate; scripted/template fall back to facts
+        resolved = []
+        for name in args[:2]:
+            node, how = asst.resolve(name)
+            if node is None:
+                print(f"[!] '{name}' не найден среди {G.number_of_nodes()} веществ графа. "
+                      f"Попробуйте международное непатентованное наименование.")
+                return
+            if node.lower() != name.lower():
+                print(f"[i] '{name}' -> '{node}' (сопоставление: {how})")
+            resolved.append(node)
+        a, b = resolved
         sa = asst.answer(f"Is there an interaction between {a} and {b}?", drugs=[a, b])
         _print(sa, asst)
     else:

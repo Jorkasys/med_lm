@@ -1,9 +1,9 @@
 {
   "deltas": {
-    "typed_over_structural_auroc": 0.007795208333333359,
-    "gnn_over_typed_auroc": -0.029391166666666746,
-    "hybrid_over_typed_auroc": 0.005540666666666527,
-    "hybrid_over_gnn_auroc": 0.03493183333333327
+    "typed_over_structural_auroc": 0.010256819444444565,
+    "gnn_over_typed_auroc": -0.027948666666666733,
+    "hybrid_over_typed_auroc": 0.014015277777777668,
+    "hybrid_over_gnn_auroc": 0.0419639444444444
   },
   "setup": {
     "n_test_pos": 6000,

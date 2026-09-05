@@ -22,7 +22,8 @@ from typing import Optional
 
 # effect keyword -> canonical slug (aligned with effect_types._PD_CANON)
 _EFFECT_KEYWORDS = {
-    "hypotensive": "hypotensive", "blood pressure": "hypotensive",
+    "hypotensive": "hypotensive", "hypotension": "hypotensive", "blood pressure": "hypotensive",
+    "heart rate": "bradycardic", "heart-rate": "bradycardic",
     "antihypertensive": "antihypertensive",
     "qt": "qt_prolonging", "qtc": "qt_prolonging", "qt prolong": "qt_prolonging",
     "cns depress": "cns_depressant", "central nervous system": "cns_depressant",
@@ -47,8 +48,8 @@ _NEG_PATTERNS = [
     r"safe to (?:combine|take)", r"can be taken together", r"no significant interaction",
     r"don['o]?t think .*interact", r"do not think .*interact",
     r"unlikely to interact", r"not (?:known )?to interact",
-    r"no (?:evidence|report) of .*interaction", r"without .*interaction",
-    r"not interact",
+    r"no (?:evidence|report)s? (?:of|that) .*interact", r"without .*interaction",
+    r"not interact", r"no effect on", r"\bneither\b", r"has no interaction",
 ]
 _NEG_RE = re.compile("|".join(_NEG_PATTERNS), re.IGNORECASE)
 _DIR_INC = re.compile(r"\b(increase|increases|increased|raise|raises|potentiat|enhance)\b", re.I)
@@ -117,21 +118,34 @@ def make_vocab_index(nodes) -> "VocabIndex":
     return VocabIndex({n.lower(): n for n in nodes})
 
 
-def extract_claims(text: str, vocab_index) -> list[Claim]:
-    """Extract atomic interaction claims from an answer sentence/paragraph."""
+_QUESTION_RE = re.compile(r"\?\s*$")
+
+
+def extract_claims(text: str, vocab_index, max_drugs_per_sentence: int = 4) -> list[Claim]:
+    """Extract atomic interaction claims from an answer sentence/paragraph.
+
+    One claim per unordered drug pair mentioned in a sentence. A sentence naming
+    three or more drugs yields a claim for EVERY pair (up to `max_drugs_per_sentence`
+    drugs): for a supervisor it is safer to over-generate claims — an unsupported
+    one simply becomes UNKNOWN — than to silently drop a pair. Questions ("Does A
+    interact with B?") assert nothing and yield no claim. Polarity is decided per
+    sentence, so a sentence that asserts one pair and denies another ("A interacts
+    with B but not with C") is a known limitation, measured in `robustness.py`."""
     claims = []
-    for sentence in re.split(r"(?<=[.;\n])\s+", text.strip()):
-        if not sentence.strip():
+    for sentence in re.split(r"(?<=[.;?!\n])\s+", text.strip()):
+        s = sentence.strip()
+        if not s or _QUESTION_RE.search(s):
             continue
-        drugs = link_entities(sentence, vocab_index)
+        drugs = link_entities(s, vocab_index)
         if len(drugs) < 2:
             continue
-        polarity = "none" if _NEG_RE.search(sentence) else "exists"
-        effect = _find_effect(sentence)
-        direction = _find_direction(sentence)
-        # pair the first two distinct drugs mentioned
-        a, b = drugs[0], drugs[1]
-        claims.append(Claim(a, b, effect, direction, polarity, sentence.strip()))
+        polarity = "none" if _NEG_RE.search(s) else "exists"
+        effect = _find_effect(s)
+        direction = _find_direction(s)
+        drugs = drugs[:max_drugs_per_sentence]
+        for i in range(len(drugs)):
+            for j in range(i + 1, len(drugs)):
+                claims.append(Claim(drugs[i], drugs[j], effect, direction, polarity, s))
     return claims
 
 

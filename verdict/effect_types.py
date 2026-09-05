@@ -143,17 +143,18 @@ _RE_METABOLISM = re.compile(
 )
 _DIR = r"increased|decreased|reduced|elevated|lowered|raised"
 _WITH = r"(?:[\w\s\-]+? (?:is|are) )?(?:used in combination with|combined with)"  # connector variants
+_TAIL = r"(?: resulting in [^.]*| which could result[^.]*| leading to [^.]*)?"   # optional consequence clause
 _RE_SERUM = re.compile(
-    r"^The serum concentration of (?:the active metabolites of )?(?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)\.?$",
+    r"^The serum concentration of (?:the active metabolites of )?(?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)" + _TAIL + r"\.?$",
     re.IGNORECASE,
 )
 _RE_SERUM_ALT = _RE_SERUM  # kept for backward-compat reference
 _RE_EFFICACY = re.compile(
-    r"^The therapeutic efficacy of (?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)\.?$",
+    r"^The therapeutic efficacy of (?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)" + _TAIL + r"\.?$",
     re.IGNORECASE,
 )
 _RE_ABSORPTION = re.compile(
-    r"^The (?:bioavailability|absorption|protein binding) of (?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)\.?$",
+    r"^The (?:bioavailability|absorption|protein binding) of (?P<obj>.+?) can be (?P<dir>" + _DIR + r") when " + _WITH + r" (?P<subj>.+?)" + _TAIL + r"\.?$",
     re.IGNORECASE,
 )
 _RE_RISK = re.compile(
@@ -252,6 +253,88 @@ def extract_frame(interactions_df):
             r["parsed"] = True
             rows.append(r)
     return pd.DataFrame(rows)
+
+
+_DIRECTION_WORDS = {
+    "increase": ("increase", "increased", "elevated", "higher", "raised"),
+    "decrease": ("decrease", "decreased", "reduced", "lowered", "lower"),
+}
+
+
+def validate_extraction(interactions_df, sample_n=300, seed=20260721):
+    """Automatic correctness audit of the tau/delta extractor (plan, Stage 1 DoD).
+
+    Coverage alone ("99.98% of rows matched a template") says nothing about whether
+    the parse is RIGHT. The CSV carries an independent check: the two drug columns.
+    For every parsed row we test
+        (a) {subject, object} == {Drug 1, Drug 2}   (roles assigned to the right names)
+        (b) the direction word implied by delta occurs in the description
+        (c) for pharmacodynamic rows, the raw effect phrase occurs in the description
+    and return the pass rates plus a stratified `sample_n`-row table for manual
+    review (one row per template family in proportion), which is the artifact a
+    human annotator signs off."""
+    import random
+    import pandas as pd
+    rows = []
+    for d1, d2, desc in zip(interactions_df["Drug 1"], interactions_df["Drug 2"],
+                            interactions_df["Interaction Description"].astype(str)):
+        e = extract(desc)
+        if e is None:
+            rows.append({"description": desc, "drug1": d1, "drug2": d2, "parsed": False,
+                         "template": None, "roles_ok": None, "direction_ok": None,
+                         "effect_ok": None})
+            continue
+        roles_ok = {str(e.subject).strip().lower(), str(e.object).strip().lower()} == \
+                   {str(d1).strip().lower(), str(d2).strip().lower()}
+        low = desc.lower()
+        if e.direction is None:
+            direction_ok = None
+        else:
+            direction_ok = any(w in low for w in _DIRECTION_WORDS.get(e.direction, ()))
+        if e.category == "pharmacodynamic":
+            # canonical slug must be traceable to a phrase in the text
+            key = e.effect.replace("_", " ").split()[0]
+            effect_ok = key[:5] in low
+        else:
+            effect_ok = None
+        rows.append({"description": desc, "drug1": d1, "drug2": d2, "parsed": True,
+                     "template": e.template, "subject": e.subject, "object": e.object,
+                     "effect": e.effect, "category": e.category, "direction": e.direction,
+                     "roles_ok": roles_ok, "direction_ok": direction_ok, "effect_ok": effect_ok})
+    df = pd.DataFrame(rows)
+    parsed = df[df.parsed]
+    def rate(col):
+        s = parsed[col].dropna()
+        return float(s.mean()) if len(s) else float("nan"), int(len(s))
+    roles, n_roles = rate("roles_ok")
+    direc, n_dir = rate("direction_ok")
+    eff, n_eff = rate("effect_ok")
+    per_template = {}
+    for t, g in parsed.groupby("template"):
+        per_template[t] = {"n": int(len(g)), "roles_ok": float(g.roles_ok.mean())}
+    summary = {
+        "rows": int(len(df)), "parsed": int(df.parsed.sum()),
+        "coverage": float(df.parsed.mean()),
+        "roles_match_drug_columns": roles, "n_roles_checked": n_roles,
+        "direction_word_present": direc, "n_direction_checked": n_dir,
+        "pd_effect_phrase_present": eff, "n_effect_checked": n_eff,
+        "per_template": per_template,
+        "n_role_mismatches": int((parsed.roles_ok == False).sum()),
+    }
+    # stratified manual-review sample (proportional to template frequency)
+    rng = random.Random(seed)
+    sample_parts = []
+    for t, g in parsed.groupby("template"):
+        k = max(1, round(sample_n * len(g) / len(parsed)))
+        idx = list(g.index); rng.shuffle(idx)
+        sample_parts.append(parsed.loc[idx[:k]])
+    sample = pd.concat(sample_parts).sample(frac=1.0, random_state=seed)
+    sample = sample[["description", "drug1", "drug2", "template", "subject", "object",
+                     "effect", "category", "direction", "roles_ok"]].copy()
+    sample["manual_verdict"] = ""     # to be filled by the annotator
+    mismatches = parsed[parsed.roles_ok == False][["description", "drug1", "drug2",
+                                                   "subject", "object", "template"]].head(50)
+    return summary, sample, mismatches
 
 
 if __name__ == "__main__":

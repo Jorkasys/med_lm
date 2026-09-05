@@ -4,14 +4,36 @@ End-to-end pipeline: runs every computable stage and writes all paper artifacts
 
     python pipeline.py            # full run (build graph if needed, LP, verify, ablation)
     python pipeline.py --fast     # smaller samples for a quick pass
+    python pipeline.py --skip-lp  # reuse the cached deployable link-prediction bundle
+
+Evaluation protocol (audit, Sept 2026)
+  * Every held-out experiment builds its OWN completion belief with
+    `link_prediction.build_split_belief`: trained and calibrated on the working
+    graph only, with every evaluated pair excluded from training/calibration.
+    The cached full-graph scorer (`lp_model.pkl`) is used only by the online
+    assistant / demo, where the working graph is the full observed graph.
+  * Hard negatives come from the randomised topology-matched sampler
+    (`negatives.sample_hard_negatives`), so train / calibration / evaluation pools
+    are disjoint.
+  * Headline metrics are reported twice: over all claims and over the
+    non-trivial U-pair subset (held-out true edges + negatives), because the
+    observed-edge claims are answered correctly by construction by both systems.
+  * The abstention band is selected on a separate dev split for a risk budget
+    over the NON-TRIVIAL claims and then held fixed for every downstream stage.
 
 Artifacts produced
   tables/graph_stats.json, tables/effect_distribution.csv
+  tables/extraction_coverage.json, tables/extraction_validation.json,
+  tables/extraction_manual_sample.csv, tables/extraction_role_mismatches.csv
   tables/link_prediction.csv, tables/lp_degree_stratified.csv
+  tables/operating_points.csv
   tables/verification_summary.csv, tables/per_kind_verdicts.csv
-  tables/calibration.json, tables/ablation.csv
-  figures/*.png  (effect types, degree dist, incompleteness, reliability,
-                  risk-coverage, ablation curves, confusion)
+  tables/calibration.json, tables/hard_negative_difficulty.json,
+  tables/epistemic_negatives_check.json
+  tables/ablation.csv, tables/multiseed_verification.csv, tables/belief_separation.json
+  tables/extraction_robustness.csv, tables/extraction_robustness_summary.json
+  tables/cost_sensitivity.csv, tables/llm_free_text_eval.csv, ...
+  figures/*.png
 """
 from __future__ import annotations
 
@@ -40,6 +62,16 @@ def _load_all():
     with open(CACHE_DIR / "node_effect_profiles.pkl", "rb") as f:
         node_profiles = pickle.load(f)
     return G, edge_types, stats, degrees, dominant, node_profiles
+
+
+def _claims_of_factory(G):
+    from claim_extraction import make_vocab_index, extract_claims, Claim
+    vocab = make_vocab_index(list(G.nodes()))
+    def claims_of(it):
+        cs = extract_claims(it.text, vocab)
+        return cs[0] if cs else Claim(it.drug_a, it.drug_b, it.effect,
+                                      it.direction, it.claim_polarity, it.text)
+    return claims_of
 
 
 # --------------------------------------------------------------------------- #
@@ -100,14 +132,25 @@ def stage_graph(stats, degrees, edge_types):
 
 # --------------------------------------------------------------------------- #
 def stage_effect_validation(edge_types):
-    """Report τ/δ extraction coverage as a validated artifact."""
+    """Report τ/δ extraction coverage AND an automatic correctness audit."""
     total = sum(len(v) for v in edge_types.values())
     parsed = sum(1 for v in edge_types.values() for s in v if s["template"] != "unparsed")
     row = {"total_statements": total, "parsed": parsed,
            "coverage": parsed / total}
     with open(TABLE_DIR / "extraction_coverage.json", "w") as f:
         json.dump(row, f, indent=2)
-    print(f"  [extract] coverage {row['coverage']:.4f}")
+
+    from effect_types import validate_extraction
+    from config import INTERACTIONS_CSV
+    df = pd.read_csv(INTERACTIONS_CSV)
+    summary, sample, mismatches = validate_extraction(df, sample_n=300)
+    with open(TABLE_DIR / "extraction_validation.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+    sample.to_csv(TABLE_DIR / "extraction_manual_sample.csv", index=False)
+    mismatches.to_csv(TABLE_DIR / "extraction_role_mismatches.csv", index=False)
+    print(f"  [extract] coverage {row['coverage']:.4f}; roles match drug columns "
+          f"{summary['roles_match_drug_columns']:.4f}; direction word present "
+          f"{summary['direction_word_present']:.4f}")
 
 
 # --------------------------------------------------------------------------- #
@@ -175,70 +218,84 @@ def _build_working_split(G, edge_types, n_held=3000, seed=RANDOM_SEED):
     return G_work, et_work, held, held_eff
 
 
-def choose_operating_band(G, edge_types, node_profiles, dominant, bundle,
-                          targets=(0.01, 0.05, 0.10), seed=4242):
-    """Select principled abstention bands on a DEV split (not the eval split) for a
-    set of clinician risk budgets. Returns (rows, default_band)."""
+def build_eval_split(G, edge_types, n_each, seed=RANDOM_SEED, n_held=3000):
+    """The headline working split + its eval set, built once and shared."""
     from eval_set import build_eval_set
+    G_work, et_work, held, held_eff = _build_working_split(G, edge_types, n_held, seed)
+    items = build_eval_set(G, et_work, held, held_eff,
+                           n_in_source=n_each, n_heldout=min(n_each, len(held)),
+                           n_negative=n_each, seed=seed)
+    return {"G_work": G_work, "et_work": et_work, "held": held, "held_eff": held_eff,
+            "items": items}
+
+
+def choose_operating_band(G, edge_types, avoid=None, targets=(0.01, 0.05, 0.10),
+                          seed=4242, n_train=20000):
+    """Select abstention bands on a DEV split (disjoint from the eval split) for a
+    set of clinician risk budgets, both over all dev claims and over the
+    non-trivial U-pair claims. The default operating band is the U-only band for
+    the 5% budget (the conservative choice: observed-edge claims are answered
+    correctly by construction and would otherwise dilute the risk).
+    Returns (rows, default_band)."""
+    from eval_set import build_eval_set, pairs_of
     from abstention_policy import select_band
+    from link_prediction import build_split_belief
     Gw, etw, held, heff = _build_working_split(G, edge_types, n_held=3000, seed=seed)
-    from link_prediction import build_calibrated_belief
-    belief = build_calibrated_belief(Gw, node_profiles, dominant, bundle, seed=seed)
     items = build_eval_set(G, etw, held, heff, n_in_source=1500, n_heldout=1500,
                            n_negative=1500, seed=seed)
+    avoid = set(avoid or ()) | pairs_of(items)
+    belief = build_split_belief(Gw, edge_types, avoid=avoid, seed=seed, n_train=n_train)
     p_dev = np.array([0.97 if Gw.has_edge(it.drug_a, it.drug_b)
                       else belief([(it.drug_a, it.drug_b)])[0] for it in items])
     truth = np.array([it.interaction_exists for it in items])
+    u_mask = np.array([not it.source_knows for it in items])
     rows, default_band = [], (0.2, 0.8)
-    for t in targets:
-        lo, hi, cov, risk = select_band(p_dev, truth, target_risk=t)
-        rows.append({"target_risk": t, "band_lo": round(lo, 3), "band_hi": round(hi, 3),
-                     "dev_coverage": round(cov, 3), "dev_risk": round(risk, 3)})
-        if abs(t - 0.05) < 1e-9:
-            default_band = (lo, hi)
+    for variant, mask in (("all_claims", np.ones(len(items), bool)), ("U_only", u_mask)):
+        for t in targets:
+            lo, hi, cov, risk = select_band(p_dev[mask], truth[mask], target_risk=t)
+            # coverage/risk of that band on the OTHER view, for the table
+            other = ~mask if variant == "U_only" else mask
+            ans_all = (p_dev <= lo) | (p_dev >= hi)
+            cov_all = float(ans_all.mean())
+            risk_all = float(1 - ((p_dev[ans_all] >= 0.5) == truth[ans_all]).mean()) if ans_all.any() else float("nan")
+            rows.append({"variant": variant, "target_risk": t,
+                         "band_lo": round(lo, 3), "band_hi": round(hi, 3),
+                         "dev_coverage": round(cov, 3), "dev_risk": round(risk, 3),
+                         "dev_coverage_all_claims": round(cov_all, 3),
+                         "dev_risk_all_claims": round(risk_all, 3)})
+            if variant == "U_only" and abs(t - 0.05) < 1e-9:
+                default_band = (lo, hi)
     return rows, default_band
 
 
-def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=False,
-                       band=(0.2, 0.8)):
-    from eval_set import build_eval_set, summarize
-    from claim_extraction import make_vocab_index, extract_claims, Claim
+def stage_verification(G, edge_types, split, band=(0.2, 0.8), n_train=20000):
+    from eval_set import pairs_of
     from ternary_verifier import TernaryVerifier
     from baselines import closed_world_verifier
     from abstention_policy import evaluate
-    from link_prediction import build_calibrated_belief
-    from negatives import build_epistemic_negatives
+    from link_prediction import build_split_belief
+    from negatives import build_epistemic_negatives, pair_difficulty, sample_lp_negatives
     from calibration import reliability_curve, expected_calibration_error
 
-    n_each = 1500 if fast else 2500
-    G_work, et_work, held, held_eff = _build_working_split(G, edge_types)
+    G_work, et_work, held, items = split["G_work"], split["et_work"], split["held"], split["items"]
+    eval_pairs = pairs_of(items)
+    belief = build_split_belief(G_work, edge_types, avoid=eval_pairs, seed=RANDOM_SEED,
+                                n_train=n_train)
+    assert not (belief.train_pairs & eval_pairs), \
+        "leakage: a queried (non-observed) eval pair was used to fit or calibrate the belief"
+    claims_of = _claims_of_factory(G)
 
-    items = build_eval_set(G, et_work, held, held_eff,
-                           n_in_source=n_each, n_heldout=min(n_each, len(held)),
-                           n_negative=n_each, seed=RANDOM_SEED)
-
-    belief = build_calibrated_belief(G_work, node_profiles, dominant, bundle,
-                                     seed=RANDOM_SEED)
-    epi_neg, epi_prov = build_epistemic_negatives(G_work, max_pairs=4000)
-    epi_set = set(frozenset(p) for p in epi_neg)
-
-    vocab = make_vocab_index(list(G.nodes()))
-    def claims_of(it):
-        cs = extract_claims(it.text, vocab)
-        return cs[0] if cs else Claim(it.drug_a, it.drug_b, it.effect,
-                                      it.direction, it.claim_polarity, it.text)
-
-    method = TernaryVerifier(G_work, et_work, belief_lp=belief,
-                             epistemic_neg=epi_set, mode="open_world")
+    method = TernaryVerifier(G_work, et_work, belief_lp=belief, mode="open_world")
     baseline = closed_world_verifier(G_work, et_work)
-
     m = evaluate(method, items, claims_of, band=band)
     b = evaluate(baseline, items, claims_of, band=band)
 
-    # summary table
+    # summary table (all claims + U-only)
     keys = ["coverage_answered", "selective_accuracy", "abstain_rate", "miss_rate",
-            "false_positive_rate", "mean_safety_cost", "aurc",
-            "risk_at_cov50", "risk_at_cov80", "coverage_at_risk05"]
+            "miss_rate_heldout", "recovered_heldout", "false_positive_rate",
+            "mean_safety_cost", "aurc", "risk_at_cov50", "risk_at_cov80",
+            "coverage_at_risk05", "coverage_answered_U", "selective_accuracy_U",
+            "aurc_U", "coverage_at_risk05_U"]
     summ = pd.DataFrame({"metric": keys,
                          "VERDICT (open-world)": [m[k] for k in keys],
                          "baseline (closed-world)": [b[k] for k in keys]})
@@ -254,6 +311,18 @@ def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=Fals
                             "unknown": vc.get("unknown", 0)})
     pd.DataFrame(pk_rows).to_csv(TABLE_DIR / "per_kind_verdicts.csv", index=False)
 
+    # difficulty profile of the negative class vs the held-out positives
+    neg_pairs = [(it.drug_a, it.drug_b) for it in items if it.kind == "negative"]
+    held_pairs = [(it.drug_a, it.drug_b) for it in items if it.kind == "heldout_true"]
+    easy = sample_lp_negatives(G_work, len(neg_pairs), strategy="degree_matched", seed=3)
+    with open(TABLE_DIR / "hard_negative_difficulty.json", "w") as f:
+        json.dump({"heldout_true_edges": pair_difficulty(G_work, held_pairs),
+                   "hard_negatives_eval": pair_difficulty(G_work, neg_pairs),
+                   "degree_matched_negatives_reference": pair_difficulty(G_work, easy),
+                   "note": "common-neighbour counts on the working graph; hard negatives "
+                           "are drawn at random among each node's top-50 candidates"},
+                  f, indent=2)
+
     # calibration of the method's belief on eval items (existence question)
     p_all = np.array([belief([(it.drug_a, it.drug_b)])[0]
                       if not G_work.has_edge(it.drug_a, it.drug_b) else 0.97
@@ -261,14 +330,34 @@ def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=Fals
     y_all = np.array([1 if it.interaction_exists else 0 for it in items])
     ece, _ = expected_calibration_error(p_all, y_all, n_bins=12)
     centers, conf, acc, counts = reliability_curve(p_all, y_all, n_bins=12)
-    # ECE restricted to U-pair belief (the non-trivial part: observed edges are pinned)
     u_mask = np.array([not G_work.has_edge(it.drug_a, it.drug_b) for it in items])
     ece_u, _ = expected_calibration_error(p_all[u_mask], y_all[u_mask], n_bins=12) \
         if u_mask.sum() > 20 else (float("nan"), None)
+
+    # E- diagnostic: the heuristic is NOT in the headline belief path; measure it.
+    epi_neg, epi_prov = build_epistemic_negatives(G_work, max_pairs=4000)
+    held_set = set(frozenset(e) for e in held)
+    epi_true = sum(1 for p in epi_neg if frozenset(p) in held_set)
+    p_epi = np.array(belief(epi_neg))
+    epi_check = {**epi_prov,
+                 "fraction_that_are_heldout_TRUE_edges": epi_true / max(len(epi_neg), 1),
+                 "n_heldout_true_among_E_minus": epi_true,
+                 "belief_mean_on_E_minus": float(p_epi.mean()),
+                 "belief_below_band_lo": float((p_epi <= band[0]).mean()),
+                 "belief_above_band_hi": float((p_epi >= band[1]).mean()),
+                 "note": "E- is excluded from the headline verifier (its fixed belief 0.30 "
+                         "lies inside every selected abstention band, so it was inert); "
+                         "reported here as a diagnostic of the heuristic."}
+    with open(TABLE_DIR / "epistemic_negatives_check.json", "w") as f:
+        json.dump(epi_check, f, indent=2)
+
     with open(TABLE_DIR / "calibration.json", "w") as f:
         json.dump({"ece_all": ece, "ece_completion_only": ece_u,
                    "operating_band": list(band),
-                   "epistemic_negatives": epi_prov,
+                   "belief_clip": list(belief.clip),
+                   "n_train_neg": belief.n_train_neg, "n_cal_neg": belief.n_cal_neg,
+                   "selective_accuracy_ci95": list(m["selective_accuracy_ci95"]),
+                   "selective_accuracy_U_ci95": list(m["selective_accuracy_U_ci95"]),
                    "note_negative_class": (
                        "The 'negative' eval class is hard non-edges treated as "
                        "'no interaction'. Since absence != known-absence (open world), "
@@ -277,11 +366,12 @@ def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=Fals
                   f, indent=2)
 
     # ---- Figures ----
-    # risk-coverage, with operating points at fixed risk budgets marked
     from calibration import coverage_at_risk
     fig, ax = plt.subplots(figsize=(6.5, 4.6))
     ax.plot(m["_rc_coverage"], m["_rc_risk"], color=PALETTE["method"], lw=2,
-            label=f"VERDICT (AURC={m['aurc']:.3f})")
+            label=f"VERDICT, all claims (AURC={m['aurc']:.3f})")
+    ax.plot(m["_rc_coverage_U"], m["_rc_risk_U"], color=PALETTE["method"], lw=1.6, ls=":",
+            label=f"VERDICT, U-pairs only (AURC={m['aurc_U']:.3f})")
     ax.plot(b["_rc_coverage"], b["_rc_risk"], color=PALETTE["baseline"], lw=2,
             ls="--", label=f"closed-world (AURC={b['aurc']:.3f})")
     for tr in (0.01, 0.05, 0.10):
@@ -292,10 +382,9 @@ def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=Fals
     ax.set_xlabel("coverage (fraction of claims answered)")
     ax.set_ylabel("risk (error rate on answered claims)")
     ax.set_title("Risk–coverage: honest abstention buys low risk")
-    ax.legend(); ax.set_ylim(-0.02)
+    ax.legend(fontsize=8.5); ax.set_ylim(-0.02)
     fig.savefig(FIG_DIR / "fig_risk_coverage.png"); plt.close(fig)
 
-    # reliability diagram
     fig, ax = plt.subplots(figsize=(5.2, 5))
     ax.plot([0, 1], [0, 1], ls="--", color=PALETTE["grey"], label="perfect")
     good = ~np.isnan(conf)
@@ -306,9 +395,10 @@ def stage_verification(G, edge_types, node_profiles, dominant, bundle, fast=Fals
     ax.set_title("Reliability diagram of the verifier's belief")
     ax.legend(); fig.savefig(FIG_DIR / "fig_reliability.png"); plt.close(fig)
 
-    # per-kind verdict stacked bars (the headline contrast)
     _plot_verdict_contrast(m, b)
-    print("  [verify] tables + 3 figures written")
+    print(f"  [verify] selacc={m['selective_accuracy']:.3f} (U-only {m['selective_accuracy_U']:.3f}) "
+          f"AURC={m['aurc']:.4f} (U-only {m['aurc_U']:.4f}) vs baseline {b['aurc']:.3f}; "
+          f"tables + 3 figures written")
     return m, b
 
 
@@ -336,7 +426,7 @@ def _plot_verdict_contrast(m, b):
 
 
 # --------------------------------------------------------------------------- #
-def stage_analysis(G, edge_types, node_profiles, dominant, bundle, band, fast=False):
+def stage_analysis(G, edge_types, band, fast=False, n_train=20000):
     """Statistical rigor + robustness: multi-seed CIs, claim-extraction robustness,
     belief separation, cost-ratio sensitivity."""
     from robustness import (multi_seed_verification, claim_extraction_robustness,
@@ -345,44 +435,42 @@ def stage_analysis(G, edge_types, node_profiles, dominant, bundle, band, fast=Fa
     from abstention_policy import cost_sensitivity
 
     seeds = (11, 22, 33) if fast else (11, 22, 33, 44, 55)
-    ms = multi_seed_verification(G, edge_types, node_profiles, dominant, bundle,
-                                 seeds=seeds, n_each=(1200 if fast else 2000), band=band)
+    ms = multi_seed_verification(G, edge_types, seeds=seeds,
+                                 n_each=(1200 if fast else 2000), band=band, n_train=n_train)
     rows = []
     for metric in ms["method"]:
-        mmean, mstd = ms["method"][metric]
-        bmean, bstd = ms["baseline"][metric]
+        mm, bb = ms["method"][metric], ms["baseline"][metric]
         rows.append({"metric": metric,
-                     "method_mean": round(mmean, 4), "method_std": round(mstd, 4),
-                     "baseline_mean": round(bmean, 4), "baseline_std": round(bstd, 4)})
+                     "method_mean": round(mm["mean"], 4), "method_std": round(mm["std"], 4),
+                     "method_ci95": round(mm["ci95"], 4),
+                     "baseline_mean": round(bb["mean"], 4), "baseline_std": round(bb["std"], 4),
+                     "baseline_ci95": round(bb["ci95"], 4)})
     pd.DataFrame(rows).to_csv(TABLE_DIR / "multiseed_verification.csv", index=False)
+    with open(TABLE_DIR / "multiseed_raw.json", "w") as f:
+        json.dump(ms, f, indent=2)
 
-    # belief separation (bounds E-hat recovery)
-    bsep = belief_separation(G, edge_types, node_profiles, dominant, bundle)
+    bsep = belief_separation(G, edge_types, band=band)
     with open(TABLE_DIR / "belief_separation.json", "w") as f:
         json.dump(bsep, f, indent=2)
 
-    # claim-extraction robustness
     vocab = make_vocab_index(list(G.nodes()))
     rob_rows, rob_sum = claim_extraction_robustness(vocab, nodes=list(G.nodes()))
     pd.DataFrame(rob_rows).to_csv(TABLE_DIR / "extraction_robustness.csv", index=False)
     with open(TABLE_DIR / "extraction_robustness_summary.json", "w") as f:
         json.dump(rob_sum, f, indent=2)
 
-    # cost-ratio sensitivity (reuse a single-split run)
-    from eval_set import build_eval_set
-    from claim_extraction import extract_claims, Claim
+    # cost-ratio sensitivity (single split, leak-free belief)
+    from eval_set import build_eval_set, pairs_of
     from ternary_verifier import TernaryVerifier
     from baselines import closed_world_verifier
     from abstention_policy import evaluate
-    from link_prediction import build_calibrated_belief
+    from link_prediction import build_split_belief
     G_work, et_work, held, held_eff = _build_working_split(G, edge_types)
-    belief = build_calibrated_belief(G_work, node_profiles, dominant, bundle, seed=RANDOM_SEED)
     items = build_eval_set(G, et_work, held, held_eff, n_in_source=2000,
                            n_heldout=2000, n_negative=2000, seed=RANDOM_SEED)
-    def claims_of(it):
-        cs = extract_claims(it.text, vocab)
-        return cs[0] if cs else Claim(it.drug_a, it.drug_b, it.effect,
-                                      it.direction, it.claim_polarity, it.text)
+    belief = build_split_belief(G_work, edge_types, avoid=pairs_of(items), seed=RANDOM_SEED,
+                                n_train=n_train)
+    claims_of = _claims_of_factory(G)
     m = evaluate(TernaryVerifier(G_work, et_work, belief_lp=belief, mode="open_world"),
                  items, claims_of, band=band)
     b = evaluate(closed_world_verifier(G_work, et_work), items, claims_of, band=band)
@@ -393,7 +481,6 @@ def stage_analysis(G, edge_types, node_profiles, dominant, bundle, band, fast=Fa
                   for r, bb in zip(cs_m, cs_b)]).to_csv(
         TABLE_DIR / "cost_sensitivity.csv", index=False)
 
-    # Figure: cost-ratio sensitivity
     fig, ax = plt.subplots(figsize=(6.2, 4.4))
     ratios = [r["miss_to_fp_ratio"] for r in cs_m]
     ax.plot(ratios, [r["mean_cost"] for r in cs_b], "o--", color=PALETTE["baseline"],
@@ -405,7 +492,9 @@ def stage_analysis(G, edge_types, node_profiles, dominant, bundle, band, fast=Fa
     ax.set_title("Method advantage holds across cost ratios")
     ax.legend()
     fig.savefig(FIG_DIR / "fig_cost_sensitivity.png"); plt.close(fig)
-    print("  [analysis] multi-seed + robustness + cost sensitivity written")
+    print(f"  [analysis] multi-seed (AURC {ms['method']['aurc']['mean']:.4f} ± "
+          f"{ms['method']['aurc']['std']:.4f}), belief AUROC {bsep['belief_auroc']:.3f}, "
+          f"extraction robustness {rob_sum['accuracy']:.3f}")
     return ms, bsep, rob_sum
 
 
@@ -435,7 +524,6 @@ def stage_ru_linking(G, fast=False):
                                           if i["subset"] == "curated") // 4,
                    "graph_vocabulary": len(nodes)}, f, indent=2, ensure_ascii=False)
 
-    # Figure: cumulative ablation + robustness to noise
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5))
     short = ["baseline\n(current app)", "dict only", "+morphology",
              "+transliteration", "+fuzzy\nskeleton"]
@@ -470,7 +558,7 @@ def stage_ru_linking(G, fast=False):
 
 
 # --------------------------------------------------------------------------- #
-def stage_encoder_ladder(G, edge_types, fast=False):
+def stage_encoder_ladder(G, edge_types, band, fast=False):
     """Stage 3 final rung: the full completion ladder, the cold-start experiment,
     and the completion -> verifier chain."""
     from stage3_compare import run_stage3_ladder
@@ -478,7 +566,6 @@ def stage_encoder_ladder(G, edge_types, fast=False):
     from chain import run_chain
 
     ep = 120 if fast else 220
-    # --- ladder ---------------------------------------------------------- #
     res, _, _, _, _ = run_stage3_ladder(G, edge_types,
                                         n_test=(3000 if fast else 6000),
                                         n_train=(10000 if fast else 20000),
@@ -501,7 +588,6 @@ def stage_encoder_ladder(G, edge_types, fast=False):
     ax.set_title("Completion ladder on hard negatives: does the GNN earn its place?")
     fig.savefig(FIG_DIR / "fig_encoder_ladder.png"); plt.close(fig)
 
-    # --- cold start -------------------------------------------------------- #
     cs = run_coldstart(G, edge_types, budgets=((0, 3, 10) if fast else (0, 1, 3, 10)),
                        n_cold=(200 if fast else 300), gnn_epochs=(120 if fast else 180),
                        verbose=False)
@@ -527,8 +613,7 @@ def stage_encoder_ladder(G, edge_types, fast=False):
     ax.legend(fontsize=8.5)
     fig.savefig(FIG_DIR / "fig_coldstart.png"); plt.close(fig)
 
-    # --- completion -> verifier chain -------------------------------------- #
-    ch = run_chain(G, edge_types, n_each=(1200 if fast else 2000), verbose=False)
+    ch = run_chain(G, edge_types, n_each=(1200 if fast else 2000), band=band, verbose=False)
     chdf = pd.DataFrame(ch)
     chdf.to_csv(TABLE_DIR / "completion_chain.csv", index=False)
 
@@ -550,23 +635,22 @@ def stage_encoder_ladder(G, edge_types, fast=False):
 
 
 # --------------------------------------------------------------------------- #
-def stage_llm_eval(G, edge_types, node_profiles, dominant, bundle, band, fast=False):
+def stage_llm_eval(G, edge_types, band, fast=False, n_train=20000):
     """Free-text verifier evaluation: run LLM-style answers (faithful + injected
     hallucinations + dangerous denials) through the supervised pipeline, for the
     open-world method AND the closed-world baseline."""
     from online import SupervisedAssistant, ScriptedBackend
     from llm_eval import build_answers, evaluate_free_text
-    from link_prediction import build_calibrated_belief
-    from negatives import build_epistemic_negatives
+    from link_prediction import build_split_belief
 
     n_each = 250 if fast else 400
     G_work, et_work, held, held_eff = _build_working_split(G, edge_types)
-    belief = build_calibrated_belief(G_work, node_profiles, dominant, bundle, seed=RANDOM_SEED)
-    epi, _ = build_epistemic_negatives(G_work, max_pairs=3000)
-    epi_set = set(frozenset(p) for p in epi)
     items = build_answers(G, edge_types, held, n_each=n_each, seed=RANDOM_SEED)
+    avoid = {frozenset((a, b)) for (_, a, b, *_rest) in items}
+    belief = build_split_belief(G_work, edge_types, avoid=avoid, seed=RANDOM_SEED,
+                                n_train=n_train)
 
-    method = SupervisedAssistant(G_work, et_work, belief_lp=belief, epistemic_neg=epi_set,
+    method = SupervisedAssistant(G_work, et_work, belief_lp=belief,
                                  backend=ScriptedBackend(), band=band, mode="open_world")
     baseline = SupervisedAssistant(G_work, et_work, belief_lp=None, backend=ScriptedBackend(),
                                    band=band, mode="closed_world")
@@ -579,7 +663,6 @@ def stage_llm_eval(G, edge_types, node_profiles, dominant, bundle, band, fast=Fa
     with open(TABLE_DIR / "llm_free_text_categories.json", "w") as f:
         json.dump({"method": m_cat, "baseline": b_cat}, f, indent=2)
 
-    # Figure: per-category verdicts (method vs baseline) on free-text answers
     cats = ["in_source_asserted", "heldout_asserted", "hallucinated", "dangerous_denial"]
     clabels = ["in-source\ntrue", "held-out true\n(gap)", "hallucinated\ninteraction",
                "dangerous\ndenial"]
@@ -609,16 +692,15 @@ def stage_llm_eval(G, edge_types, node_profiles, dominant, bundle, band, fast=Fa
 
 
 # --------------------------------------------------------------------------- #
-def stage_ablation(G, edge_types, node_profiles, dominant, bundle, fast=False):
+def stage_ablation(G, edge_types, band, fast=False, n_train=20000):
     from ablation import run_ablation
     levels = (0.0, 0.2, 0.4, 0.6) if fast else (0.0, 0.1, 0.3, 0.5, 0.7)
     n_each = 1200 if fast else 2000
-    rows = run_ablation(G, edge_types, node_profiles, dominant, bundle,
-                        levels=levels, n_eval_each=n_each)
+    rows = run_ablation(G, edge_types, levels=levels, n_eval_each=n_each, band=band,
+                        n_train=n_train)
     df = pd.DataFrame(rows)
     df.to_csv(TABLE_DIR / "ablation.csv", index=False)
 
-    # Figure: safety cost vs completeness
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
     comp = df["completeness"] * 100
     ax = axes[0]
@@ -649,11 +731,12 @@ def main():
     ap.add_argument("--skip-lp", action="store_true",
                     help="reuse cached link-prediction bundle")
     args = ap.parse_args()
+    n_train = 10000 if args.fast else 20000
 
     print("Loading graph ...")
     G, edge_types, stats, degrees, dominant, node_profiles = _load_all()
 
-    print("Stage 0/1: graph stats + effect types")
+    print("Stage 0/1: graph stats + effect types (+ extraction audit)")
     stage_graph(stats, degrees, edge_types)
     stage_effect_validation(edge_types)
 
@@ -663,30 +746,34 @@ def main():
         write_lp_artifacts(lp_results)
         print("Stage 3: reused cached LP bundle (artifacts written)")
     else:
-        print("Stage 3: link prediction")
+        print("Stage 3: link prediction (deployable scorer + LP ablations)")
         bundle, lp_results = stage_link_prediction(G, node_profiles, dominant, args.fast)
 
-    print("Operating point: selecting abstention band for risk budgets")
-    op_rows, default_band = choose_operating_band(G, edge_types, node_profiles,
-                                                  dominant, bundle)
+    print("Building the headline eval split")
+    from eval_set import pairs_of
+    split = build_eval_split(G, edge_types, n_each=(1500 if args.fast else 2500))
+    eval_pairs = pairs_of(split["items"])
+
+    print("Operating point: selecting abstention band for risk budgets (dev split)")
+    op_rows, default_band = choose_operating_band(G, edge_types, avoid=eval_pairs,
+                                                  n_train=n_train)
     pd.DataFrame(op_rows).to_csv(TABLE_DIR / "operating_points.csv", index=False)
-    print(f"  default band (risk<=5%): ({default_band[0]:.2f}, {default_band[1]:.2f})")
+    print(f"  default band (U-only risk<=5%): ({default_band[0]:.3f}, {default_band[1]:.3f})")
 
     print("Stage 4-7: verification vs baseline")
-    stage_verification(G, edge_types, node_profiles, dominant, bundle, args.fast,
-                       band=default_band)
+    stage_verification(G, edge_types, split, band=default_band, n_train=n_train)
 
     print("Stage 7b: completeness ablation")
-    stage_ablation(G, edge_types, node_profiles, dominant, bundle, args.fast)
+    stage_ablation(G, edge_types, default_band, args.fast, n_train=n_train)
 
     print("Analysis: multi-seed CIs, robustness, cost sensitivity")
-    stage_analysis(G, edge_types, node_profiles, dominant, bundle, default_band, args.fast)
+    stage_analysis(G, edge_types, default_band, args.fast, n_train=n_train)
 
     print("Stage 4.2: supervised pipeline over free-text answers")
-    stage_llm_eval(G, edge_types, node_profiles, dominant, bundle, default_band, args.fast)
+    stage_llm_eval(G, edge_types, default_band, args.fast, n_train=n_train)
 
     print("Stage 3 final rung: encoder ladder, cold start, completion->verifier chain")
-    stage_encoder_ladder(G, edge_types, args.fast)
+    stage_encoder_ladder(G, edge_types, default_band, args.fast)
 
     print("Stage 8 / Track 2: RU entity linking under noise")
     stage_ru_linking(G, args.fast)

@@ -1,0 +1,57 @@
+{
+  "heldout_true_edges": {
+    "n": 2500,
+    "common_neighbours_quantiles": {
+      "q10": 50.0,
+      "q25": 102.0,
+      "q50": 173.0,
+      "q75": 265.0,
+      "q90": 329.0
+    },
+    "common_neighbours_mean": 188.7596,
+    "min_degree_quantiles": {
+      "q10": 95.9,
+      "q25": 177.0,
+      "q50": 270.0,
+      "q75": 366.0,
+      "q90": 460.0
+    }
+  },
+  "hard_negatives_eval": {
+    "n": 2500,
+    "common_neighbours_quantiles": {
+      "q10": 18.0,
+      "q25": 58.0,
+      "q50": 135.0,
+      "q75": 187.0,
+      "q90": 218.0999999999999
+    },
+    "common_neighbours_mean": 127.212,
+    "min_degree_quantiles": {
+      "q10": 22.0,
+      "q25": 78.0,
+      "q50": 206.0,
+      "q75": 323.0,
+      "q90": 409.0
+    }
+  },
+  "degree_matched_negatives_reference": {
+    "n": 2500,
+    "common_neighbours_quantiles": {
+      "q10": 0.0,
+      "q25": 0.0,
+      "q50": 9.0,
+      "q75": 59.0,
+      "q90": 111.09999999999991
+    },
+    "common_neighbours_mean": 37.6124,
+    "min_degree_quantiles": {
+      "q10": 4.0,
+      "q25": 26.75,
+      "q50": 106.0,
+      "q75": 234.0,
+      "q90": 339.0
+    }
+  },
+  "note": "common-neighbour counts on the working graph; hard negatives are drawn at random among each node's top-50 candidates"
+}

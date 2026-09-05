@@ -1,7 +1,14 @@
 {
-  "belief_auroc": 0.8533668750000001,
-  "recoverable_gap_frac": 0.7225,
-  "correctly_doubted_neg_frac": 0.557,
-  "held_mean_p": 0.7162949767435663,
-  "neg_mean_p": 0.3107886349693086
+  "belief_auroc": 0.8775820000000001,
+  "recoverable_gap_frac": 0.5375,
+  "correctly_doubted_neg_frac": 0.456,
+  "held_mean_p": 0.7593031932729403,
+  "neg_mean_p": 0.2887889118123689,
+  "band": [
+    0.11608247422680412,
+    0.8839175257731959
+  ],
+  "n_held": 2000,
+  "n_neg": 2000,
+  "leak_free": true
 }

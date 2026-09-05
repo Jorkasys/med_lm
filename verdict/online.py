@@ -72,12 +72,28 @@ class TransformersBackend:
 class OllamaBackend:
     """A local Ollama server via med_assistant/llm_client.py."""
     name = "ollama"
-    def __init__(self, model=None):
+    def __init__(self, model=None, probe=True):
         if str(_MED_SRC) not in sys.path:
             sys.path.insert(0, str(_MED_SRC))
         import llm_client
         self._llm = llm_client
         self._model = model or llm_client.DEFAULT_MODEL
+        if probe and not self._server_up(llm_client):
+            # Constructing the client always succeeds, so without this probe
+            # auto_backend() would select Ollama when nothing is listening and
+            # every answer would be the client's "start Ollama" placeholder.
+            raise RuntimeError("Ollama server is not reachable")
+
+    @staticmethod
+    def _server_up(llm_client, timeout=1.5):
+        import urllib.request
+        host = getattr(llm_client, "DEFAULT_HOST", "http://localhost:11434")
+        try:
+            urllib.request.urlopen(f"{host}/api/tags", timeout=timeout).read(1)
+            return True
+        except Exception:
+            return False
+
     def generate(self, question, facts_report):
         resp = self._llm.generate_advice(facts_report, model=self._model)
         return resp.text
@@ -103,6 +119,7 @@ class ClaimVerdict:
     p_interaction: float
     source_state: str
     confidence: float
+    explanation: str = ""
 
 
 @dataclass
@@ -141,6 +158,45 @@ class SupervisedAssistant:
         self.band = band
         self.vocab = vocab or make_vocab_index(list(G.nodes()))
 
+    # -- name resolution ---------------------------------------------------- #
+    def resolve(self, name):
+        """Map a user-supplied drug name onto a graph node.
+
+        The graph is keyed by INN, so a common brand/alternative name ('Aspirin')
+        is not a node ('Acetylsalicylic acid' is). Resolution order: exact node ->
+        INN synonyms -> transliteration/fuzzy linker (also handles Russian input).
+        Returns (node_or_None, how)."""
+        if not name:
+            return None, "empty"
+        raw = str(name).strip()
+        by_lower = getattr(self, "_by_lower", None)
+        if by_lower is None:
+            by_lower = {n.lower(): n for n in self.G.nodes()}
+            self._by_lower = by_lower
+        if raw.lower() in by_lower:
+            return by_lower[raw.lower()], "exact"
+        # INN synonyms from the application's curated table
+        try:
+            if str(_MED_SRC) not in sys.path:
+                sys.path.insert(0, str(_MED_SRC))
+            from synonyms import expand_with_synonyms
+            for variant in expand_with_synonyms(raw):
+                if variant in by_lower:
+                    return by_lower[variant], "synonym"
+        except Exception:
+            pass
+        # transliteration / fuzzy (covers Russian surface forms too)
+        try:
+            from ru_linking import RuLinker
+            if getattr(self, "_linker", None) is None:
+                self._linker = RuLinker(list(self.G.nodes()))
+            r = self._linker.link(raw)
+            if r.canonical:
+                return r.canonical, r.stage
+        except Exception:
+            pass
+        return None, "unresolved"
+
     # -- deterministic facts from the graph -------------------------------- #
     def extract_facts(self, drugs):
         facts = []
@@ -177,15 +233,15 @@ class SupervisedAssistant:
         for c in claims:
             v = self.verifier.verify(c, abstain_lo=lo, abstain_hi=hi)
             cvs.append(ClaimVerdict(c, v.verdict, v.p_interaction,
-                                    v.source_state, v.confidence))
-            tags.append((c.raw, v.verdict, v.source_state))
+                                    v.source_state, v.confidence, v.explanation))
+            tags.append((c.raw, v.verdict, v.source_state, v.explanation))
 
         # build annotated answer + safety flag
         annotated_lines = []
         has_refuted = has_unknown = False
-        for raw_sent, verdict, state in tags:
+        for raw_sent, verdict, state, expl in tags:
             annotated_lines.append(f"{raw_sent}  {_TAG[verdict]} "
-                                   f"({_SRC_RU.get(state, state)})")
+                                   f"({_SRC_RU.get(state, state)}; {expl})")
             has_refuted |= (verdict == REFUTED)
             has_unknown |= (verdict == UNKNOWN)
         # sentences with no drug pair pass through unannotated
@@ -205,8 +261,13 @@ class SupervisedAssistant:
         """Apply the abstention policy: keep confirmed claims, rewrite refuted ones
         as corrections, and downgrade unknown ones to an honest disclaimer."""
         out = []
+        seen = set()
         for cv in sa.claim_verdicts:
             a, b = cv.claim.drug_a, cv.claim.drug_b
+            key = (frozenset((a, b)), cv.verdict)
+            if key in seen:          # one answer may restate the same pair
+                continue
+            seen.add(key)
             if cv.verdict == CONFIRMED:
                 out.append(f"• {a}–{b}: взаимодействие подтверждено справочным графом.")
             elif cv.verdict == REFUTED:

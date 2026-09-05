@@ -7,9 +7,11 @@ Provides:
   - expected_calibration_error + reliability_curve
   - risk_coverage_curve + area_under_rc (AURC) : the central selective-prediction
     diagnostic (plan, Section 3.5 / 8).
+  - wilson_interval : binomial confidence interval for the reported rates.
 """
 from __future__ import annotations
 
+import math
 import numpy as np
 from sklearn.isotonic import IsotonicRegression
 
@@ -63,10 +65,13 @@ def risk_coverage_curve(confidence, correct):
     risk arrays obtained by answering items in decreasing-confidence order.
 
     coverage[k] = (k+1)/N ; risk[k] = error rate over the k+1 most-confident items.
+    Ties are broken by item order (stable sort), so a system with a constant
+    confidence — the closed-world baseline — gets a flat curve at its overall error
+    rate rather than an arbitrary one.
     """
     confidence = np.asarray(confidence, float)
     correct = np.asarray(correct, bool)
-    order = np.argsort(-confidence)
+    order = np.argsort(-confidence, kind="stable")
     correct_sorted = correct[order]
     n = len(correct_sorted)
     cum_correct = np.cumsum(correct_sorted)
@@ -92,3 +97,15 @@ def coverage_at_risk(coverage, risk, target_risk):
     """Maximum coverage achievable while keeping risk <= target_risk."""
     ok = risk <= target_risk
     return float(coverage[ok].max()) if ok.any() else 0.0
+
+
+# --------------------------------------------------------------------------- #
+def wilson_interval(k, n, z=1.96):
+    """Wilson score 95% interval for a binomial proportion k/n."""
+    if n <= 0:
+        return (float("nan"), float("nan"))
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))

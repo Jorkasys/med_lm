@@ -1,0 +1,50 @@
+{
+  "rows": 191541,
+  "parsed": 191508,
+  "coverage": 0.9998277131266935,
+  "roles_match_drug_columns": 1.0,
+  "n_roles_checked": 191508,
+  "direction_word_present": 1.0,
+  "n_direction_checked": 190533,
+  "pd_effect_phrase_present": 1.0,
+  "n_effect_checked": 45339,
+  "per_template": {
+    "absorption": {
+      "n": 585,
+      "roles_ok": 1.0
+    },
+    "efficacy": {
+      "n": 8024,
+      "roles_ok": 1.0
+    },
+    "excretion": {
+      "n": 1856,
+      "roles_ok": 1.0
+    },
+    "metabolism": {
+      "n": 39313,
+      "roles_ok": 1.0
+    },
+    "pd_activity": {
+      "n": 45339,
+      "roles_ok": 1.0
+    },
+    "protein_binding": {
+      "n": 975,
+      "roles_ok": 1.0
+    },
+    "risk_severity": {
+      "n": 61370,
+      "roles_ok": 1.0
+    },
+    "risk_to": {
+      "n": 27,
+      "roles_ok": 1.0
+    },
+    "serum_concentration": {
+      "n": 34019,
+      "roles_ok": 1.0
+    }
+  },
+  "n_role_mismatches": 0
+}

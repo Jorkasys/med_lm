@@ -112,3 +112,17 @@ def summarize(items):
     from collections import Counter
     c = Counter(i.kind for i in items)
     return dict(c)
+
+
+def pairs_of(items, only_unknown=True):
+    """The set of (unordered) drug pairs on which the completion belief will be
+    QUERIED — passed as `avoid` to every sampler / scorer so nothing that is
+    evaluated is ever trained or calibrated on.
+
+    By default only the non-trivial pairs are returned (held-out true edges and
+    negatives): observed-edge claims are pinned to belief 0.97 by the verifier and
+    never reach the belief, and at deployment every observed edge is legitimately
+    known. Pass `only_unknown=False` when the same items will later be queried
+    with a degraded source (the completeness ablation)."""
+    return {frozenset((it.drug_a, it.drug_b)) for it in items
+            if not (only_unknown and it.source_knows)}

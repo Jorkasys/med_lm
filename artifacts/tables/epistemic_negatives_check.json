@@ -1,0 +1,13 @@
+{
+  "definition": "unconnected pairs, both endpoints degree >= q0.75 (345 interactions)",
+  "n_well_studied_nodes": 427,
+  "degree_threshold": 345.0,
+  "size": 4000,
+  "status": "heuristic modelling choice; not a gold verified-absent set",
+  "fraction_that_are_heldout_TRUE_edges": 0.025,
+  "n_heldout_true_among_E_minus": 100,
+  "belief_mean_on_E_minus": 0.5611033581421122,
+  "belief_below_band_lo": 0.05125,
+  "belief_above_band_hi": 0.328,
+  "note": "E- is excluded from the headline verifier (its fixed belief 0.30 lies inside every selected abstention band, so it was inert); reported here as a diagnostic of the heuristic."
+}

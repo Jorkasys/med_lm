@@ -13,6 +13,24 @@ We score the verifier's factual prediction (does the pair interact?) against gro
 truth with this cost matrix, and provide the evaluation harness that turns a run
 over the eval set into confusion tables, per-kind verdict distributions, a safety
 cost, and the arrays feeding the risk-coverage curve.
+
+Metric definitions (all reported in the paper):
+    coverage_answered     fraction of claims that received a non-UNKNOWN verdict
+    selective_accuracy    accuracy among answered claims
+    miss_rate             P(verdict says "no interaction" | interaction is real),
+                          over ALL real-interaction claims (abstentions are not misses)
+    false_positive_rate   P(verdict says "interaction" | pair is a negative)
+    aurc                  area under the risk-coverage curve when claims are
+                          answered in decreasing-confidence order (lower is better)
+    coverage_at_risk05    largest coverage on that curve whose risk is <= 5%
+    *_U                   the same quantities restricted to the NON-TRIVIAL claims,
+                          i.e. pairs the working source does not contain (held-out
+                          true edges + negatives). Observed-edge claims are pinned to
+                          belief 0.97 and are always answered correctly by both
+                          systems, so aggregate numbers depend on how many of them
+                          the eval set contains; the *_U numbers do not.
+    miss_rate_heldout     P(REFUTED | real interaction ABSENT from the source) —
+                          the false-hallucination-alarm rate on the structural gap.
 """
 from __future__ import annotations
 
@@ -21,7 +39,7 @@ import numpy as np
 
 from ternary_verifier import CONFIRMED, REFUTED, UNKNOWN
 from calibration import (risk_coverage_curve, area_under_rc,
-                         risk_at_coverage, coverage_at_risk)
+                         risk_at_coverage, coverage_at_risk, wilson_interval)
 
 # asymmetric costs
 COST_MISS = 5.0            # predicted "no interaction" but there IS one (dangerous)
@@ -98,18 +116,42 @@ def item_cost(prediction, interaction_exists):
     return COST_FALSE_POSITIVE
 
 
+def _selective_block(preds, truths, confs, correct):
+    """Selective-prediction summary for one subset of items."""
+    preds = np.asarray(preds); truths = np.asarray(truths, bool)
+    confs = np.asarray(confs, float); correct = np.asarray(correct, bool)
+    n = len(preds)
+    if n == 0:
+        return {"n": 0}
+    answered = preds != "abstain"
+    n_ans = int(answered.sum())
+    n_ok = int(((preds == "exists") == truths)[answered].sum())
+    cov, risk = risk_coverage_curve(confs, correct)
+    lo, hi = wilson_interval(n_ok, n_ans)
+    return {
+        "n": int(n),
+        "coverage_answered": n_ans / n,
+        "selective_accuracy": n_ok / max(n_ans, 1),
+        "selective_accuracy_ci95": (lo, hi),
+        "aurc": area_under_rc(cov, risk),
+        "coverage_at_risk05": coverage_at_risk(cov, risk, 0.05),
+        "risk_at_cov50": risk_at_coverage(cov, risk, 0.50),
+        "risk_at_cov80": risk_at_coverage(cov, risk, 0.80),
+        "_rc_coverage": cov, "_rc_risk": risk,
+    }
+
+
 def evaluate(verifier, items, claims_of, band=(0.35, 0.65)):
     """
     verifier : a TernaryVerifier
     items    : list[EvalItem]
     claims_of: callable(item) -> Claim  (usually extract the single rendered claim)
-    Returns a results dict.
+    Returns a results dict (see module docstring for metric definitions).
     """
     lo, hi = band
     per_kind_verdict = defaultdict(Counter)
     confidences, correct_flags, costs = [], [], []
-    predictions, truths, kinds = [], [], []
-    n_answered = n_correct = 0
+    predictions, truths, kinds, nontrivial = [], [], [], []
 
     for it in items:
         claim = claims_of(it)
@@ -121,54 +163,68 @@ def evaluate(verifier, items, claims_of, band=(0.35, 0.65)):
         predictions.append(pred)
         truths.append(it.interaction_exists)
         kinds.append(it.kind)
+        nontrivial.append(not getattr(it, "source_knows", False))
 
         # for risk-coverage: force a factual answer, rank by confidence
         forced_exists = v.p_interaction >= 0.5
-        is_correct = (forced_exists == it.interaction_exists)
         confidences.append(v.confidence)
-        correct_flags.append(is_correct)
-
-        if pred != "abstain":
-            n_answered += 1
-            if (pred == "exists") == it.interaction_exists:
-                n_correct += 1
+        correct_flags.append(forced_exists == it.interaction_exists)
 
     confidences = np.array(confidences)
     correct_flags = np.array(correct_flags)
-    coverage, risk = risk_coverage_curve(confidences, correct_flags)
-
-    # safety-focused rates
     truths_arr = np.array(truths)
     preds_arr = np.array(predictions)
+    kinds_arr = np.array(kinds)
+    nt_mask = np.array(nontrivial, bool)
+
+    all_block = _selective_block(preds_arr, truths_arr, confidences, correct_flags)
+    u_block = _selective_block(preds_arr[nt_mask], truths_arr[nt_mask],
+                               confidences[nt_mask], correct_flags[nt_mask])
+
+    # safety-focused rates
     true_exists_mask = truths_arr == True
-    # miss rate among truly-interacting pairs that were ANSWERED
-    answered_true = true_exists_mask & (preds_arr != "abstain")
     misses = (preds_arr == "none") & true_exists_mask
     miss_rate = misses.sum() / max(true_exists_mask.sum(), 1)
-    # false-positive rate among truly non-interacting pairs
     true_none_mask = truths_arr == False
     fp = (preds_arr == "exists") & true_none_mask
     fp_rate = fp.sum() / max(true_none_mask.sum(), 1)
     abstain_rate = (preds_arr == "abstain").mean()
+    heldout_mask = true_exists_mask & nt_mask
+    miss_heldout = (misses & heldout_mask).sum() / max(heldout_mask.sum(), 1)
+    recovered_heldout = ((preds_arr == "exists") & heldout_mask).sum() / max(heldout_mask.sum(), 1)
 
     results = {
         "mode": verifier.mode,
         "n_items": len(items),
-        "coverage_answered": n_answered / len(items),
-        "selective_accuracy": n_correct / max(n_answered, 1),
+        "n_items_U": int(nt_mask.sum()),
+        "coverage_answered": all_block["coverage_answered"],
+        "selective_accuracy": all_block["selective_accuracy"],
+        "selective_accuracy_ci95": all_block["selective_accuracy_ci95"],
         "abstain_rate": float(abstain_rate),
         "miss_rate": float(miss_rate),
+        "miss_rate_heldout": float(miss_heldout),
+        "recovered_heldout": float(recovered_heldout),
         "false_positive_rate": float(fp_rate),
         "mean_safety_cost": float(np.mean(costs)),
-        "aurc": area_under_rc(coverage, risk),
-        "risk_at_cov50": risk_at_coverage(coverage, risk, 0.50),
-        "risk_at_cov80": risk_at_coverage(coverage, risk, 0.80),
-        "coverage_at_risk05": coverage_at_risk(coverage, risk, 0.05),
+        "aurc": all_block["aurc"],
+        "risk_at_cov50": all_block["risk_at_cov50"],
+        "risk_at_cov80": all_block["risk_at_cov80"],
+        "coverage_at_risk05": all_block["coverage_at_risk05"],
+        # non-trivial (U-pair) subset: independent of how many observed-edge claims
+        # the eval set contains
+        "coverage_answered_U": u_block.get("coverage_answered", float("nan")),
+        "selective_accuracy_U": u_block.get("selective_accuracy", float("nan")),
+        "selective_accuracy_U_ci95": u_block.get("selective_accuracy_ci95", (float("nan"),) * 2),
+        "aurc_U": u_block.get("aurc", float("nan")),
+        "coverage_at_risk05_U": u_block.get("coverage_at_risk05", float("nan")),
         "per_kind_verdict": {k: dict(v) for k, v in per_kind_verdict.items()},
-        "_rc_coverage": coverage,
-        "_rc_risk": risk,
+        "_rc_coverage": all_block["_rc_coverage"],
+        "_rc_risk": all_block["_rc_risk"],
+        "_rc_coverage_U": u_block.get("_rc_coverage"),
+        "_rc_risk_U": u_block.get("_rc_risk"),
         "_predictions": predictions,
         "_truths": truths,
+        "_kinds": kinds,
         "_confidences": confidences,
         "_correct": correct_flags,
     }

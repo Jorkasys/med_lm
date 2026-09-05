@@ -1,6 +1,31 @@
 {
-  "n": 13,
-  "link_rate": 1.0,
-  "polarity_accuracy": 1.0,
+  "n": 38,
+  "accuracy": 0.9210526315789473,
+  "per_category": {
+    "hedged": {
+      "n": 4,
+      "accuracy": 1.0
+    },
+    "multi_drug": {
+      "n": 3,
+      "accuracy": 1.0
+    },
+    "negation": {
+      "n": 12,
+      "accuracy": 1.0
+    },
+    "no_claim": {
+      "n": 4,
+      "accuracy": 1.0
+    },
+    "paraphrase": {
+      "n": 12,
+      "accuracy": 1.0
+    },
+    "scoped_negation": {
+      "n": 3,
+      "accuracy": 0.0
+    }
+  },
   "effect_accuracy": 1.0
 }

@@ -318,24 +318,39 @@ def score_pairs(scorer, pairs):
     return scorer.score(pairs)
 
 
+# Calibrated beliefs on non-observed pairs are clipped to this range. Isotonic
+# regression is a step function that saturates at exactly 0 / 1 in its outer bins
+# (a finite-sample artefact); clipping keeps every predicted edge strictly below the
+# observed-edge belief (0.97), so a completion can never outrank an observation in
+# the risk-coverage ordering, and never claims certainty.
+BELIEF_CLIP = (0.02, 0.95)
+
+
 class CalibratedBelief:
     """Calibrated P(interaction) for non-observed pairs over a given working graph.
-    Wraps a link scorer with an isotonic calibrator fit on the working graph's own
-    edges vs hard negatives, so beliefs stay honest when the source is degraded."""
+    Wraps a link scorer with an isotonic calibrator."""
 
-    def __init__(self, scorer, calibrator):
+    def __init__(self, scorer, calibrator, clip=BELIEF_CLIP):
         self.scorer = scorer
         self.calibrator = calibrator
+        self.clip = clip
+        self.train_pairs = set()     # pairs used to fit/calibrate (for leakage checks)
 
     def __call__(self, pairs):
         from calibration import apply_calibrator
         raw = self.scorer.score(pairs)
-        return apply_calibrator(self.calibrator, raw)
+        p = apply_calibrator(self.calibrator, raw)
+        if self.clip is not None:
+            p = np.clip(p, self.clip[0], self.clip[1])
+        return p
 
 
 def build_calibrated_belief(G_work, node_profiles, dominant, bundle,
-                            n_calib=4000, seed=RANDOM_SEED):
-    """Build a CalibratedBelief over a (possibly degraded) working graph."""
+                            n_calib=4000, seed=RANDOM_SEED, avoid=None):
+    """Wrap the cached deployable scorer (trained on the FULL graph) with a
+    calibrator fit on `G_work`. Intended for the online assistant / demo, where
+    G_work IS the full observed graph. For held-out experiments use
+    `build_split_belief`, which trains on the working graph only."""
     from calibration import fit_calibrator
     from negatives import sample_hard_negatives
     import random as _random
@@ -345,12 +360,82 @@ def build_calibrated_belief(G_work, node_profiles, dominant, bundle,
     rng = _random.Random(seed)
     rng.shuffle(edges)
     pos = edges[:n_calib]
-    neg = sample_hard_negatives(G_work, n_calib, seed=seed + 5)
+    neg = sample_hard_negatives(G_work, n_calib, seed=seed + 5, avoid=avoid)
     calib_pairs = list(pos) + list(neg)
     y = np.array([1] * len(pos) + [0] * len(neg))
     raw = scorer.score(calib_pairs)
     calibrator = fit_calibrator(raw, y)
     return CalibratedBelief(scorer, calibrator)
+
+
+def _default_gbdt(seed):
+    return HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08, max_depth=4,
+                                          random_state=seed, l2_regularization=1.0)
+
+
+def build_split_belief(G_work, edge_types, avoid=None, n_train=20000, n_calib=4000,
+                       seed=RANDOM_SEED, features=None, clip=BELIEF_CLIP,
+                       model_factory=None):
+    """Leak-free calibrated belief for ONE working split (audit protocol, Sept 2026).
+
+    Everything the belief learns from is derived from `G_work` alone, and every pair
+    in `avoid` (the evaluation pairs) is excluded from training and calibration:
+
+      1. `n_calib` edges are removed from G_work -> G_fit. The scorer is trained on
+         G_fit edges vs hard negatives sampled on G_fit (features and effect-type
+         profiles computed on G_fit; `avoid` and the removed edges excluded).
+      2. The calibrator is fit on the REMOVED edges — true interactions that are
+         absent from G_fit, i.e. exactly the regime of a held-out edge at evaluation
+         time — vs fresh hard negatives disjoint from everything above.
+      3. At deployment the same model scores pairs with features computed on the
+         full working graph G_work (all observed edges are legitimately known).
+
+    Compared with the earlier design (one scorer trained on the FULL graph, with
+    hard negatives drawn from a ~17k-pair deterministic universe), this removes the
+    pair-level overlap between the scorer's training set and the evaluation set on
+    both classes."""
+    import random as _random
+    import networkx as nx
+    from calibration import fit_calibrator
+    from negatives import sample_hard_negatives
+    from graph_build import profiles_from_graph
+
+    avoid = set(avoid or ())
+    feats = list(features or (STRUCTURAL_FEATURES + TYPE_FEATURES))
+    rng = _random.Random(seed)
+    edges = [tuple(e) for e in G_work.edges()]
+    rng.shuffle(edges)
+    cal_pos = edges[:n_calib]
+    cal_set = set(frozenset(e) for e in cal_pos)
+    train_pos = edges[n_calib:n_calib + n_train]
+
+    G_fit = nx.Graph()
+    G_fit.add_nodes_from(G_work.nodes())
+    G_fit.add_edges_from(e for e in edges if frozenset(e) not in cal_set)
+    prof_fit, dom_fit = profiles_from_graph(G_fit, edge_types)
+    fe_fit = FeatureExtractor(G_fit, prof_fit, dom_fit)
+
+    train_neg = sample_hard_negatives(G_fit, len(train_pos), seed=seed + 7,
+                                      avoid=avoid | cal_set)
+    X = fe_fit.matrix(list(train_pos) + list(train_neg), feats)
+    y = np.array([1] * len(train_pos) + [0] * len(train_neg))
+    model = (model_factory or _default_gbdt)(seed).fit(X, y)
+
+    used = avoid | cal_set | set(frozenset(p) for p in train_neg)
+    cal_neg = sample_hard_negatives(G_fit, n_calib, seed=seed + 5, avoid=used)
+    raw = model.predict_proba(fe_fit.matrix(list(cal_pos) + list(cal_neg), feats))[:, 1]
+    y_cal = np.array([1] * len(cal_pos) + [0] * len(cal_neg))
+    calibrator = fit_calibrator(raw, y_cal)
+
+    prof_w, dom_w = profiles_from_graph(G_work, edge_types)
+    scorer = Scorer(model, feats, FeatureExtractor(G_work, prof_w, dom_w))
+    belief = CalibratedBelief(scorer, calibrator, clip=clip)
+    belief.train_pairs = (set(frozenset(p) for p in train_pos) | cal_set
+                          | set(frozenset(p) for p in train_neg)
+                          | set(frozenset(p) for p in cal_neg))
+    belief.n_train_neg = len(train_neg)
+    belief.n_cal_neg = len(cal_neg)
+    return belief
 
 
 def save_bundle(bundle, results):

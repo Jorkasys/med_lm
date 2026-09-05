@@ -23,10 +23,30 @@ prediction and evaluation (plan, Stage 2 warning). We separate them explicitly:
    very likely already be recorded; their absence is weak but non-vacuous evidence.
    E- is small, is never mixed with observed edges, and enters verification only as
    a low-confidence "refuted" signal. This is a modelling choice, stated as such.
+
+3. HARD negatives (`sample_hard_negatives`): topology-matched non-edges (pairs at
+   graph distance 2 sharing many neighbours). These are the epistemically
+   interesting U pairs and the regime in which the verifier's decisions are
+   genuinely difficult.
+
+   PROTOCOL FIX (audit, Sept 2026). The first version of this sampler took, for
+   every source node, the `per_node` non-neighbours with the *highest* common-
+   neighbour count. That made the sampler deterministic up to node order: the whole
+   reachable universe was only ~17k pairs, so the deployable scorer, the
+   calibration set and the evaluation set inevitably drew the *same* pairs, and the
+   scorer's "rejection" of evaluation negatives was partly memorisation (measured:
+   mean belief 0.22 on pairs seen in training vs 0.48 on equally hard unseen pairs).
+   The sampler now draws `per_node` pairs *at random* among each node's `top_k`
+   highest-common-neighbour candidates. Difficulty is preserved (median common
+   neighbours ~140-150 vs ~170 for true held-out edges) while the universe grows to
+   ~60k pairs, which makes disjoint train / calibration / evaluation pools possible
+   via `avoid`. `top_k=None` restores the old deterministic behaviour for reference.
 """
 from __future__ import annotations
 
 import random
+from collections import Counter
+
 import numpy as np
 
 
@@ -78,9 +98,20 @@ def sample_lp_negatives(G, n, strategy="degree_matched", seed=0, avoid=None):
     return [tuple(k) for k in neg]
 
 
-def sample_hard_negatives(G, n, seed=0, avoid=None, min_cn=5):
+HARD_TOP_K = 50          # candidate pool per source node (highest common-neighbour count)
+HARD_PER_NODE = 12       # pairs drawn at random from that pool per source node
+
+
+def sample_hard_negatives(G, n, seed=0, avoid=None, min_cn=5,
+                          top_k=HARD_TOP_K, per_node=HARD_PER_NODE):
     """Sample topology-matched HARD non-edges: unconnected pairs that nonetheless
     share many common neighbours (graph distance 2, high common-neighbour count).
+
+    For every source node (in random order) the `top_k` non-neighbours with the
+    most common neighbours (and at least `min_cn`) form a candidate pool, from which
+    `per_node` pairs are drawn uniformly at random. Pairs in `avoid` are never
+    returned, which is what makes disjoint train / calibration / evaluation pools
+    possible. With `top_k=None` the pool is not randomised (old behaviour).
 
     Rationale / correction to the plan: evaluating link prediction against *random*
     non-edges is too easy on a dense graph — common-neighbour count alone separates
@@ -88,14 +119,12 @@ def sample_hard_negatives(G, n, seed=0, avoid=None, min_cn=5):
     negatives are exactly the epistemically interesting U pairs ("looks like it
     should interact, but nothing is recorded"), and the regime where the verifier's
     unknown-vs-predicted-edge decision is actually difficult."""
-    from collections import Counter
     rng = random.Random(seed)
     adj = adjacency_sets(G)
     nodes = [x for x in G.nodes() if len(adj[x]) >= 2]
     rng.shuffle(nodes)
     avoid = avoid or set()
     neg = set()
-    per_node = 12                       # harvest several hard negatives per source node
     for u in nodes:
         if len(neg) >= n:
             break
@@ -109,14 +138,39 @@ def sample_hard_negatives(G, n, seed=0, avoid=None, min_cn=5):
         if not cands:
             continue
         cands.sort(key=lambda t: -t[1])
-        for v, _ in cands[:per_node]:
+        if top_k is None:
+            pool = [v for v, _ in cands[:per_node]]
+        else:
+            pool = [v for v, _ in cands[:top_k]]
+            rng.shuffle(pool)
+        taken = 0
+        for v in pool:
             key = frozenset((u, v))
             if key in neg or key in avoid:
                 continue
             neg.add(key)
-            if len(neg) >= n:
+            taken += 1
+            if taken >= per_node or len(neg) >= n:
                 break
     return [tuple(k) for k in neg]
+
+
+def pair_difficulty(G, pairs):
+    """Topological difficulty profile of a set of pairs on graph G: quantiles of
+    the common-neighbour count and of the smaller endpoint degree. Reported for
+    positives and negatives side by side so a reader can judge how well the
+    negative class is topology-matched."""
+    adj = adjacency_sets(G)
+    pairs = list(pairs)
+    cn = np.array([len(adj.get(u, set()) & adj.get(v, set())) for u, v in pairs])
+    md = np.array([min(len(adj.get(u, set())), len(adj.get(v, set()))) for u, v in pairs])
+    q = [0.1, 0.25, 0.5, 0.75, 0.9]
+    return {
+        "n": int(len(pairs)),
+        "common_neighbours_quantiles": {f"q{int(x*100)}": float(np.quantile(cn, x)) for x in q},
+        "common_neighbours_mean": float(cn.mean()) if len(cn) else float("nan"),
+        "min_degree_quantiles": {f"q{int(x*100)}": float(np.quantile(md, x)) for x in q},
+    }
 
 
 def build_epistemic_negatives(G, degree_quantile=0.75, max_pairs=5000, seed=0):

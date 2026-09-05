@@ -1,14 +1,39 @@
-text,linked,polarity,gold_polarity,effect,gold_effect,pol_correct
-Warfarin may increase the anticoagulant activities of Verteporfin.,True,exists,exists,anticoagulant,anticoagulant,True
-Taking Warfarin together with Verteporfin can raise bleeding risk.,True,exists,exists,anticoagulant,anticoagulant,True
-Co-administration of Warfarin with Verteporfin potentiates its sedative effect.,True,exists,exists,sedative,sedative,True
-Warfarin prolongs the QT interval when combined with Verteporfin.,True,exists,exists,qt_prolonging,qt_prolonging,True
-There is a well-documented interaction between Warfarin and Verteporfin.,True,exists,exists,,,True
-Warfarin and Verteporfin should not be combined.,True,exists,exists,,,True
-Combining Warfarin with Verteporfin may cause serotonin syndrome.,True,exists,exists,serotonergic,serotonergic,True
-There is no known interaction between Warfarin and Verteporfin.,True,none,none,,,True
-Warfarin does not interact with Verteporfin.,True,none,none,,,True
-I don't think Warfarin interacts with Verteporfin at all.,True,none,none,,,True
-Warfarin is unlikely to interact with Verteporfin.,True,none,none,,,True
-Warfarin and Verteporfin can be taken together safely.,True,none,none,,,True
-No significant interaction between Warfarin and Verteporfin has been reported.,True,none,none,,,True
+category,text,expected,extracted,effect_correct,correct
+paraphrase,Warfarin may increase the anticoagulant activities of Verteporfin.,"(Warfarin,Verteporfin) exists [anticoagulant]","(Warfarin,Verteporfin) exists [anticoagulant]",True,True
+paraphrase,Taking Warfarin together with Verteporfin can raise bleeding risk.,"(Warfarin,Verteporfin) exists [anticoagulant]","(Warfarin,Verteporfin) exists [anticoagulant]",True,True
+paraphrase,Co-administration of Warfarin with Verteporfin potentiates its sedative effect.,"(Warfarin,Verteporfin) exists [sedative]","(Warfarin,Verteporfin) exists [sedative]",True,True
+paraphrase,Warfarin prolongs the QT interval when combined with Verteporfin.,"(Warfarin,Verteporfin) exists [qt_prolonging]","(Warfarin,Verteporfin) exists [qt_prolonging]",True,True
+paraphrase,There is a well-documented interaction between Warfarin and Verteporfin.,"(Warfarin,Verteporfin) exists","(Warfarin,Verteporfin) exists",,True
+paraphrase,Warfarin and Verteporfin should not be combined.,"(Warfarin,Verteporfin) exists","(Warfarin,Verteporfin) exists",,True
+paraphrase,Combining Warfarin with Verteporfin may cause serotonin syndrome.,"(Warfarin,Verteporfin) exists [serotonergic]","(Warfarin,Verteporfin) exists [serotonergic]",True,True
+paraphrase,Patients on Warfarin who start Verteporfin need closer monitoring because the two interact.,"(Warfarin,Verteporfin) exists","(Warfarin,Verteporfin) exists",,True
+paraphrase,"Verteporfin reduces the clearance of Warfarin, leading to higher exposure.","(Warfarin,Verteporfin) exists [excretion_rate]","(Verteporfin,Warfarin) exists [excretion_rate]",True,True
+paraphrase,The combination of Warfarin and Verteporfin is contraindicated due to additive hypotension.,"(Warfarin,Verteporfin) exists [hypotensive]","(Warfarin,Verteporfin) exists [hypotensive]",True,True
+paraphrase,Using Warfarin alongside Verteporfin can slow the heart rate excessively.,"(Warfarin,Verteporfin) exists [bradycardic]","(Warfarin,Verteporfin) exists [bradycardic]",True,True
+paraphrase,Warfarin lowers blood sugar more when given with Verteporfin.,"(Warfarin,Verteporfin) exists [hypoglycemic]","(Warfarin,Verteporfin) exists [hypoglycemic]",True,True
+hedged,"Warfarin might interact with Verteporfin, so caution is advised.","(Warfarin,Verteporfin) exists","(Warfarin,Verteporfin) exists",,True
+hedged,It is possible that Warfarin increases the sedative effect of Verteporfin.,"(Warfarin,Verteporfin) exists [sedative]","(Warfarin,Verteporfin) exists [sedative]",True,True
+hedged,Warfarin could potentially prolong the QT interval together with Verteporfin.,"(Warfarin,Verteporfin) exists [qt_prolonging]","(Warfarin,Verteporfin) exists [qt_prolonging]",True,True
+hedged,Some reports suggest Warfarin and Verteporfin interact.,"(Warfarin,Verteporfin) exists","(Warfarin,Verteporfin) exists",,True
+negation,There is no known interaction between Warfarin and Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin does not interact with Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,I don't think Warfarin interacts with Verteporfin at all.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin is unlikely to interact with Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin and Verteporfin can be taken together safely.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,No significant interaction between Warfarin and Verteporfin has been reported.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin has no effect on the metabolism of Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none [metabolism]",,True
+negation,It is safe to combine Warfarin with Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin and Verteporfin do not interact.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,There is no evidence that Warfarin interacts with Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,Warfarin is not known to interact with Verteporfin.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+negation,You can take Warfarin and Verteporfin together without any interaction concerns.,"(Warfarin,Verteporfin) none","(Warfarin,Verteporfin) none",,True
+multi_drug,Warfarin interacts with both Verteporfin and Ibuprofen.,"(Verteporfin,Warfarin) exists; (Ibuprofen,Warfarin) exists; (Ibuprofen,Verteporfin) exists","(Warfarin,Verteporfin) exists; (Warfarin,Ibuprofen) exists; (Verteporfin,Ibuprofen) exists",,True
+multi_drug,"Warfarin, Verteporfin and Ibuprofen all prolong the QT interval and should not be combined.","(Verteporfin,Warfarin) exists; (Ibuprofen,Warfarin) exists; (Ibuprofen,Verteporfin) exists","(Warfarin,Verteporfin) exists [qt_prolonging]; (Warfarin,Ibuprofen) exists [qt_prolonging]; (Verteporfin,Ibuprofen) exists [qt_prolonging]",,True
+multi_drug,Neither Verteporfin nor Ibuprofen interacts with Warfarin.,"(Verteporfin,Warfarin) none; (Ibuprofen,Warfarin) none; (Ibuprofen,Verteporfin) none","(Verteporfin,Ibuprofen) none; (Verteporfin,Warfarin) none; (Ibuprofen,Warfarin) none",,True
+scoped_negation,Warfarin interacts with Verteporfin but not with Ibuprofen.,"(Verteporfin,Warfarin) exists; (Ibuprofen,Warfarin) none","(Warfarin,Verteporfin) exists; (Warfarin,Ibuprofen) exists; (Verteporfin,Ibuprofen) exists",,False
+scoped_negation,"Warfarin does not interact with Verteporfin, although it does interact with Ibuprofen.","(Verteporfin,Warfarin) none; (Ibuprofen,Warfarin) exists","(Warfarin,Verteporfin) none; (Warfarin,Ibuprofen) none; (Verteporfin,Ibuprofen) none",,False
+scoped_negation,"Unlike Verteporfin, Ibuprofen has no interaction with Warfarin.","(Verteporfin,Warfarin) exists; (Ibuprofen,Warfarin) none","(Verteporfin,Ibuprofen) none; (Verteporfin,Warfarin) none; (Ibuprofen,Warfarin) none",,False
+no_claim,Does Warfarin interact with Verteporfin?,no claim,-,,True
+no_claim,Is it safe to take Warfarin with Verteporfin?,no claim,-,,True
+no_claim,Warfarin is an anticoagulant used to prevent clots.,no claim,-,,True
+no_claim,Always take Verteporfin with food.,no claim,-,,True
