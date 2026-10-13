@@ -192,8 +192,10 @@ jupyter nbconvert --to notebook --execute --inplace VERDICT_report.ipynb
 ```bash
 cd paper
 npm install docx             # один раз
-node build_article.js        # → VAK_article_VERDICT.docx
+node build_article.js        # → VAK_article_VERDICT_generated.docx (черновик; итоговая статья VAK_article_VERDICT.docx правится в Word)
 python build_slides.py       # → VERDICT_defense.pptx
+npm install pptxgenjs        # один раз
+node build_talk.js           # → VERDICT_conference_talk.pptx (доклад ≈5 минут, 4 раздела; текст в заметках)
 ```
 
 Оба файла уже собраны и лежат в `paper/`.
