@@ -1,242 +1,93 @@
-# Как запустить и проверить проект
+# Запуск и воспроизведение ВЕРДИКТа
 
-Инструкция проверена на этой машине: Windows 11, Python 3.14. Все команды выполняются
-из корня репозитория `D:\med_proj`, если не указано иное.
+Выполняйте команды из корня репозитория. Для разработки рекомендуется Python 3.12. На Windows команды из [быстрого запуска](README.md#быстрый-запуск) вызывают интерпретатор виртуального окружения напрямую. В примерах ниже `python` означает интерпретатор окружения проекта. В PowerShell можно заменить его на `& .\.venv\Scripts\python.exe`. Если `py -3.12` недоступен, используйте `python -m venv .venv` после проверки, что `python --version` показывает 3.12.
 
-> **Windows: сделайте это один раз за сессию.** Иначе вывод с кириллицей падает с
-> `UnicodeEncodeError: 'charmap' codec ...`
->
-> PowerShell: `$env:PYTHONUTF8 = "1"`
-> cmd.exe:    `set PYTHONUTF8=1`
-> Git Bash:   `export PYTHONUTF8=1`
+## Linux и macOS
 
----
-
-## 0. Установка
-
-```bash
-pip install -r requirements-verdict.txt
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-verdict.txt
+python -X utf8 verdict/tests.py
+python -X utf8 verdict/demo_online.py --template Warfarin Aspirin
 ```
 
-Ставит: numpy, pandas, scipy, scikit-learn, networkx, matplotlib, jupyter, rapidfuzz, pymorphy3.
-Ничего тяжёлого (torch/CUDA) для научного ядра **не нужно** — GNN написан на NumPy.
+При сбое `tests.py` печатает название проверки и возвращает ненулевой код. Графовые проверки рассчитаны на версию CSV в репозитории. При намеренной замене набора данных сверяйте ожидаемые размеры с новой версией набора.
 
-Кэш в `artifacts/` уже собран в репозитории, поэтому пункты 1–2 можно пропустить и сразу
-открыть отчёт или демо.
+## Демонстрация верификации
 
----
-
-## 1. Быстрая проверка (~1 минута) — начните отсюда
-
-```bash
-cd verdict
-python tests.py
+```sh
+python -X utf8 verdict/demo_online.py
+python -X utf8 verdict/demo_online.py --template Варфарин Ибупрофен
 ```
 
-Ожидаемо: `65 passed, 0 failed`.
+Первый вызов запускает два подготовленных ответа. Один относится к наблюдаемой паре, другой — к паре без записи в графе. Второй вызов проверяет сопоставление русских названий и строит ответ по шаблону. В выводе есть выбранный генератор, исходный ответ, карта проверки и итоговое сообщение. Значения и ограничения полей описаны в [архитектуре](docs/ARCHITECTURE.md#проверка-ответа).
 
-65 инвариантных проверок: таблица истинности верификатора (включая тип **и направление**
-эффекта), монотонность кривой «риск—покрытие», границы ECE, асимметрия цены ошибки,
-свойства трудных негативов и соблюдение `avoid`, **отсутствие утечки в per-split belief**
-(ни одна оцениваемая пара не участвует в обучении/калибровке; веры обрезаны ниже веры
-наблюдаемого ребра), отсутствие утечки в типовых профилях, градиенты GNN против конечных
-разностей, аудит извлечения τ/δ против колонок CSV, структурные числа графа
-(|V| = 1701, |E| = 191 135, плотность 13,2 %).
+### Генерация с LLM
 
-Если этот пункт прошёл — весь код корректен и артефакты на месте.
+Для пары веществ без флага `--template` CLI пробует локальный Qwen с LoRA, затем работающий сервер Ollama и затем шаблон. При использовании Ollama запустите сервер и загрузите `llama3:8b`. Это имя по умолчанию в [`llm_client.py`](med_assistant/med_assistant/src/llm_client.py). Проверяйте строку `Backend:` в выводе, чтобы знать, какой генератор был выбран.
 
----
+Чтобы явно запросить Qwen с LoRA, установите зависимости для вывода модели из [руководства по дообучению](med_assistant/med_assistant/finetune/README.md) и выполните:
 
-## 2. Проверка LLM-части (то, ради чего обычно и запускают)
-
-### 2.1. Без установки чего-либо — детерминированный бэкенд
-
-```bash
-cd verdict
-python demo_online.py
+```sh
+python -X utf8 verdict/demo_online.py --real Warfarin Aspirin
 ```
 
-Показывает два сценария подряд:
+Файл адаптера хранится по правилу Git LFS. Если в рабочей копии вместо весов находится текстовый указатель, загрузите объект командой `git lfs pull`. При первом запуске локальной модели может потребоваться скачать базовые веса.
 
-* **верное утверждение** о реальном взаимодействии → `[✓ подтверждено графом]`;
-* **выдуманное** взаимодействие → поймано, наружу уходит честная переформулировка.
+## Кэш графа и модели
 
-Каждый вердикт сопровождается объяснением: для наблюдаемого ребра — типы и направления
-эффектов из справочника, для достроенного — калиброванная вера, число общих соседей и
-общие фармакологические классы.
+Репозиторий содержит кэш, достаточный для демо. `requirements-verdict.txt` фиксирует scikit-learn `1.9.0`, записанный в `lp_model.pkl`. При смене версии библиотеки или исходных CSV пересоберите граф и предсказатель связей. Загружайте pickle-файлы из доверенного источника. [Документация scikit-learn о сохранении моделей](https://scikit-learn.org/stable/model_persistence.html).
 
-Конкретная пара:
-
-```bash
-python demo_online.py Warfarin Aspirin
+```sh
+python -X utf8 verdict/graph_build.py
+python -X utf8 verdict/link_prediction.py
 ```
 
-```
-[i] 'Aspirin' -> 'Acetylsalicylic acid' (сопоставление: synonym)
-   - Warfarin × Acetylsalicylic acid: known interaction (anticoagulant).
-   ... [✓ подтверждено графом] (наблюдаемое ребро; observed edge: anticoagulant (increase))
-• Warfarin–Acetylsalicylic acid: взаимодействие подтверждено справочным графом.
-```
+Первая команда пишет граф, статистику и профили эффектов в `artifacts/cache/`. Вторая читает их и записывает `lp_model.pkl` и `lp_results.pkl`. Обе команды заменяют соответствующие файлы. При изменении CSV обновляйте их вместе, чтобы модель и граф относились к одному набору.
 
-Русские названия тоже работают — через транслитерацию (трек 2):
+## Пересчёт экспериментов
 
-```bash
-python demo_online.py Варфарин Ибупрофен
+```sh
+python -X utf8 verdict/pipeline.py --help
+python -X utf8 verdict/pipeline.py --fast
+python -X utf8 verdict/pipeline.py
 ```
 
-> Граф построен по МНН. `Aspirin` — не узел (узел `Acetylsalicylic acid`), поэтому имена
-> прогоняются через цепочку: точное совпадение → синонимы МНН → транслитерация/нечёткое
-> сопоставление. Скрипт печатает, во что он сопоставил.
+Для работы выберите один режим. `--fast` уменьшает размеры выборок и объём вычислений. Полный прогон использует параметры эксперимента по умолчанию. Оба режима обновляют `artifacts/cache/`, `artifacts/tables/` и `artifacts/figures/`, поэтому проводите пробный прогон в отдельной рабочей копии, если нужно сохранить результаты статьи. `--skip-lp` переиспользует кэш модели демо. Эксперименты с отложенными рёбрами всё равно обучают модели на рабочих разбиениях.
 
-### 2.2. С реальной дообученной моделью (Qwen2.5-3B + ваш LoRA-адаптер)
+При сравнении прогонов сохраняйте версию исходных данных, версии Python и библиотек, аргументы запуска и `PYTHONHASHSEED`. Для одинакового порядка обхода хешируемых коллекций можно установить `PYTHONHASHSEED=0` до запуска. В PowerShell используйте `$env:PYTHONHASHSEED = '0'`. Это помогает сравнивать новые запуски между собой, но исходное значение для сохранённых таблиц не зафиксировано.
 
-Адаптер уже лежит в `med_assistant/med_assistant/finetune/med_assistant_lora/`.
+| Результат | Где искать |
+| --- | --- |
+| Сравнение верификатора и базового метода | [`verification_summary.csv`](artifacts/tables/verification_summary.csv), [`multiseed_verification.csv`](artifacts/tables/multiseed_verification.csv) |
+| Выбор порогов и показатели калибровки | [`operating_points.csv`](artifacts/tables/operating_points.csv), [`calibration.json`](artifacts/tables/calibration.json) |
+| Полнота графа и устойчивость результатов | [`ablation.csv`](artifacts/tables/ablation.csv), [`coldstart.csv`](artifacts/tables/coldstart.csv) |
+| Разбор ответов и сопоставление названий | [`llm_free_text_eval.csv`](artifacts/tables/llm_free_text_eval.csv), [`ru_linking_ablation.csv`](artifacts/tables/ru_linking_ablation.csv) |
 
-```bash
-pip install torch transformers peft accelerate
-cd verdict
-python demo_online.py --real Warfarin Aspirin
+В эксперименте `coldstart.py` режим `label` использует профиль из полного графа как приближение к внешнему описанию препарата. Режим `no_label` позволяет оценить результат без такого профиля. Проверка свободного текста использует подготовленные ответы. Контекст и ограничения сравнения описаны в [аудите](AUDIT_2026-09.md).
+
+## Отчёт и документы
+
+```sh
+python -m notebook reports/VERDICT_report.ipynb
 ```
 
-При первом запуске скачается базовая модель `Qwen/Qwen2.5-3B-Instruct` (~6 ГБ).
-На GPU отвечает за секунды, на CPU — заметно дольше.
+Ноутбук читает таблицы и рисунки из `artifacts/`. Для пересборки структуры ноутбука выполните `python -X utf8 reports/build_report.py`. Затем выполните ячейки из Jupyter или командой `python -m nbconvert --to notebook --execute --inplace reports/VERDICT_report.ipynb`.
 
-⚠️ **На этой машине запустить не удалось:** torch для Python 3.14 ставится, но его
-DLL не грузится (`ImportError: DLL load failed while importing _C`). Если увидите то же —
-варианты: поставить Python 3.11/3.12 и torch туда, либо доустановить Microsoft Visual C++
-Redistributable, либо использовать путь 2.3 ниже.
+В `paper/` хранятся готовые документы и исходники генераторов. Для `build_article.js` и `build_talk.js` выполните `npm install` в `paper/`, затем запустите нужный файл через Node.js. Первый создаёт черновик `VAK_article_VERDICT_generated.docx`, второй пересобирает `VERDICT_conference_talk.pptx`. Редакция рукописи для ИИПР хранится отдельным файлом [VAK_article_VERDICT_8_IIPR.docx](paper/VAK_article_VERDICT_8_IIPR.docx). Для Python-генераторов руководства и слайдов нужны `python-docx` и `python-pptx` соответственно.
 
-### 2.3. Через Ollama (альтернатива, без transformers)
+## Приложение с OCR
 
-```bash
-ollama serve
-ollama pull qwen2.5:7b     # или llama3:8b
-cd verdict
-python demo_online.py Warfarin Aspirin
-```
+Для Med Assistant создайте отдельное виртуальное окружение и установите `med_assistant/med_assistant/requirements.txt`. Из корня проекта запустите `python -X utf8 med_assistant/med_assistant/main.py`. Веб-интерфейс доступен по `http://127.0.0.1:7860`. Флаг `--cli` запускает консольный режим, `--prepare` пересобирает индексы. [Документация приложения](med_assistant/med_assistant/README.md).
 
-Бэкенд выбирается автоматически и **проверяет, что сервер действительно отвечает** —
-если Ollama не поднят, используется детерминированный бэкенд, а не заглушка.
+## Если команда завершилась ошибкой
 
-### 2.4. Что именно здесь проверяется
-
-Верификатор **модель-независим**: генеративная модель — сменный компонент. Смена бэкенда
-не меняет ни верификатор, ни вердикты по фактам. Именно это и есть научный результат —
-поэтому основные метрики (п. 3) считаются без запуска LLM.
-
----
-
-## 3. Полный прогон экспериментов
-
-```bash
-cd verdict
-python graph_build.py        # этап 0: граф + статистика         ~40 с
-python pipeline.py           # этапы 3–8: всё остальное          ~60–75 мин
-```
-
-`python pipeline.py --skip-lp` переиспользует обученный развёртываемый scorer из кэша
-(он нужен только демо; все эксперименты с отложенными рёбрами обучают **свой** belief на
-каждом разбиении). Для быстрой проверки конвейера целиком:
-
-```bash
-python pipeline.py --fast    # уменьшенные выборки, ~15–20 мин
-```
-
-Что появится в `artifacts/`: **15 рисунков** (PNG) и **~30 таблиц** (CSV/JSON), в том числе
-новые после аудита протокола:
-
-| Файл | Что это |
-|---|---|
-| `tables/extraction_validation.json` | автоматический аудит извлечения τ/δ: субъект/объект против колонок CSV (100 %), слово направления (100 %) |
-| `tables/extraction_manual_sample.csv` | стратифицированная выборка 300 записей для ручной проверки (колонка `manual_verdict` пуста — заполняет эксперт) |
-| `tables/operating_points.csv` | полосы воздержания под бюджеты риска 1/5/10 % — по всем утверждениям и **только по нетривиальным (U)** |
-| `tables/verification_summary.csv` | заголовочные метрики; строки `*_U` — на нетривиальном подмножестве |
-| `tables/hard_negative_difficulty.json` | квантили общих соседей у отложенных истинных рёбер, трудных негативов и обычных негативов |
-| `tables/epistemic_negatives_check.json` | диагностика эвристики E⁻ (доля пар, которые на самом деле — отложенные истинные рёбра; согласие с belief) |
-| `tables/multiseed_verification.csv` | среднее, выборочное σ (ddof = 1) и 95 %-й ДИ по 5 разбиениям; scorer переобучается на каждом |
-| `tables/extraction_robustness.csv` | разбор claim'ов на 38 формулировках 6 категорий, включая заведомо трудные (scoped negation) |
-
-Отдельные эксперименты можно гонять поштучно:
-
-```bash
-python effect_types.py      # покрытие извлечения τ и δ (99,98 %)
-python stage3_compare.py    # иерархия достройки: структура → типы → GNN → гибрид
-python coldstart.py         # новые препараты (проверка Аргумента 2)
-python chain.py             # цепочка «достройка → верификатор»
-python ru_benchmark.py      # трек 2: связывание русских названий
-python gnn.py               # проверка градиентов GNN конечными разностями
-```
-
----
-
-## 4. Отчёт-ноутбук (главный документ)
-
-```bash
-jupyter notebook reports/VERDICT_report.ipynb
-```
-
-Открывается **со всеми уже встроенными результатами** — пересчёт не нужен.
-
-Пересобрать и выполнить заново:
-
-```bash
-cd reports
-python build_report.py
-jupyter nbconvert --to notebook --execute --inplace VERDICT_report.ipynb
-```
-
----
-
-## 5. Документы для защиты
-
-```bash
-cd paper
-npm install docx             # один раз
-node build_article.js        # → VAK_article_VERDICT_generated.docx (черновик; итоговая статья VAK_article_VERDICT.docx правится в Word)
-python build_slides.py       # → VERDICT_defense.pptx
-npm install pptxgenjs        # один раз
-node build_talk.js           # → VERDICT_conference_talk.pptx (доклад ≈5 минут, 4 раздела; текст в заметках)
-```
-
-Оба файла уже собраны и лежат в `paper/`.
-
----
-
-## 6. Исходное приложение (OCR + Gradio), опционально
-
-Это прикладная оболочка, не научное ядро.
-
-```bash
-pip install easyocr gradio pillow
-cd med_assistant/med_assistant
-python main.py              # веб-интерфейс на http://localhost:7860
-python main.py --cli        # консольный режим
-```
-
----
-
-## Что проверять глазами
-
-| Что | Где | Ожидаемо |
-|---|---|---|
-| Код корректен | `python tests.py` | 65 passed, 0 failed |
-| Нет утечки train/eval | `tests.py` → `[link_prediction] leak-free per-split belief` | PASS |
-| Верификатор ловит выдумку | `python demo_online.py` | демо 2 → не «подтверждено» |
-| Главный результат | `artifacts/tables/verification_summary.csv` | см. README (строки `aurc`, `aurc_U`) |
-| Устойчивость | `artifacts/tables/ablation.csv` | пропуски базлайна растут с деградацией, метода — остаются малы |
-| Новые препараты | `artifacts/tables/coldstart.csv` | при k=0: типы и GNN >> структура |
-| Русские названия | `artifacts/tables/ru_linking_ablation.csv` | 0,117 → 0,856 |
-
----
-
-## Если что-то не так
-
-| Симптом | Причина и решение |
-|---|---|
-| `UnicodeEncodeError: 'charmap'` | Не задан `PYTHONUTF8=1` — см. врезку в начале |
-| `ModuleNotFoundError: networkx` | `pip install -r requirements-verdict.txt` |
-| `FileNotFoundError: graph.pkl` | Не собран кэш: `python graph_build.py` |
-| `AssertionError: leakage ...` | Проверка протокола сработала: оцениваемая пара попала в обучение belief — так быть не должно, сообщите |
-| `ImportError: DLL load failed ... _C` (torch) | Python 3.14 + torch несовместимы здесь — см. п. 2.2 |
-| Препарат «не найден» | Граф по МНН и только 1701 вещество; попробуйте МНН вместо торгового названия |
-| `pipeline.py` долго идёт | Так и есть, ~1 час; для проверки берите `--fast` |
+| Симптом | Что проверить |
+| --- | --- |
+| `ModuleNotFoundError` | Пакеты установлены тем же интерпретатором, которым запускается скрипт. Проверьте `python -m pip --version`. |
+| `UnicodeEncodeError` | Запустите Python с `-X utf8` как в примерах. |
+| Отсутствуют `graph.pkl` или `lp_model.pkl` | Выполните команды из раздела [«Кэш графа и модели»](#кэш-графа-и-модели). |
+| Ошибка чтения сохранённой модели | Сверьте версию scikit-learn и пересоберите кэш модели в установленном окружении. |
+| Название вещества не сопоставилось | Посмотрите вывод сопоставления, попробуйте международное непатентованное наименование. |
+| Ошибка импорта `torch` | Проверьте установку PyTorch для выбранной версии Python и платформы. Для проверки ядра доступен `--template`. |

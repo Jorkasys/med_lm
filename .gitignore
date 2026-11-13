@@ -1,7 +1,11 @@
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
 .idea/
 .ipynb_checkpoints/
 paper/node_modules/
 paper/package-lock.json
 .claude/settings.local.json
+/MEMORY_EXPORT.md
+/paper/VKR_Matrosov_Diagrams/qa/

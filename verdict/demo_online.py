@@ -2,22 +2,21 @@
 Hands-on demo of the supervised online pipeline ("LLM under supervision").
 
     python demo_online.py                      # canned demo (faithful + hallucinated)
-    python demo_online.py Aspirin Warfarin     # verify a specific pair
+    python demo_online.py --template Aspirin Warfarin  # verify without a model server
     python demo_online.py --real Aspirin Warfarin   # force the fine-tuned Qwen backend
 
-With no ML deps it uses a deterministic fact-template backend; with torch+peft and
-the LoRA adapter present it uses the fine-tuned Qwen2.5-3B. The verifier is identical
-either way — that is the whole point.
+Without drug names, the demo uses scripted answers. For a named pair it selects
+a backend automatically unless --template or --real is supplied.
 """
 from __future__ import annotations
 
-import sys
+import argparse
 import pickle
 
 from graph_build import load
 from config import CACHE_DIR
 from link_prediction import load_bundle, build_calibrated_belief
-from negatives import build_epistemic_negatives, sample_hard_negatives
+from negatives import sample_hard_negatives
 from online import (SupervisedAssistant, ScriptedBackend, FactTemplateBackend,
                     TransformersBackend, auto_backend)
 
@@ -76,27 +75,39 @@ def canned_demo(asst, edge_types, G):
         f"Yes, {real[0]} interacts with {real[1]}; use caution when combining them.")
     _print(asst.answer("can I combine them?", drugs=list(real)), asst)
 
-    print("\n" + "=" * 70); print("DEMO 2 — HALLUCINATED interaction (invented by the model)")
+    print("\n" + "=" * 70); print("DEMO 2 — scripted claim about a pair without a recorded interaction")
     asst.backend = ScriptedBackend(
         f"{fake[0]} strongly interacts with {fake[1]} and can cause severe bleeding.")
     _print(asst.answer("is this dangerous?", drugs=list(fake)), asst)
 
 
 def main():
-    args = [a for a in sys.argv[1:]]
-    force_real = "--real" in args
-    args = [a for a in args if a != "--real"]
+    parser = argparse.ArgumentParser(description="Verify drug-interaction claims against the cached graph.")
+    parser.add_argument("drugs", nargs="*", metavar="DRUG",
+                        help="two drug names, or none for the scripted examples")
+    backends = parser.add_mutually_exclusive_group()
+    backends.add_argument("--template", action="store_true",
+                          help="use the deterministic template for a named pair")
+    backends.add_argument("--real", action="store_true",
+                          help="use the local Qwen2.5 + LoRA backend for a named pair")
+    args = parser.parse_args()
+    if len(args.drugs) not in (0, 2):
+        parser.error("provide two drug names, or omit both to run the scripted examples")
 
-    if force_real:
+    if not args.drugs:
+        backend = ScriptedBackend()
+    elif args.real:
         backend = TransformersBackend()
+    elif args.template:
+        backend = FactTemplateBackend()
     else:
         backend = auto_backend()
 
     G, edge_types, asst = build_assistant(backend)
 
-    if len(args) >= 2:
+    if args.drugs:
         resolved = []
-        for name in args[:2]:
+        for name in args.drugs:
             node, how = asst.resolve(name)
             if node is None:
                 print(f"[!] '{name}' не найден среди {G.number_of_nodes()} веществ графа. "

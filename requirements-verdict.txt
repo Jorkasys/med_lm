@@ -1,10 +1,11 @@
 # ВЕРДИКТ (VERDICT) research pipeline — dependencies
-# Python 3.11+ (tested on 3.14)
+# Recommended development environment: Python 3.12
 
 pandas>=2.0
 numpy>=1.26
 scipy>=1.11
-scikit-learn>=1.4
+# Match the version embedded in artifacts/cache/lp_model.pkl.
+scikit-learn==1.9.0
 networkx>=3.2
 matplotlib>=3.8
 
@@ -18,7 +19,7 @@ pymorphy3>=2.0        # optional: suffix-stripping fallback is used if absent
 
 # optional — real generative backend for the supervised pipeline (online.py).
 # Needs a GPU for practical speed; the fine-tuned Qwen2.5-3B + LoRA adapter lives in
-# med_assistant/finetune/med_assistant_lora. Without these, a deterministic backend is used.
+# med_assistant/med_assistant/finetune/med_assistant_lora.
 # torch>=2.2
 # transformers>=4.44
 # peft>=0.11
