@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВЕРДИКТ | Анализ назначений по КР</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">✓</span> ВЕРДИКТ</a>
+    <div class="top-name">Модуль для РЛС® ДМТ</div>
+    <a href="/docs">Документация API</a>
+  </header>
+  <main>
+    <header class="intro">
+      <div>
+        <h1>Проверка назначений</h1>
+        <p>Оценка терапии по выбранным положениям клинических рекомендаций Минздрава.</p>
+      </div>
+      <span class="pilot">Исследовательский прототип</span>
+    </header>
+    <div class="workspace">
+      <aside class="input-panel">
+        <header class="panel-top">
+          <h2>Данные случая</h2>
+          <button type="button" class="link-button" id="demo">Загрузить демо</button>
+        </header>
+        <div class="switcher" role="group" aria-label="Способ ввода">
+          <button type="button" id="form-mode" aria-pressed="true">Форма</button>
+          <button type="button" id="json-mode" aria-pressed="false">JSON</button>
+        </div>
+        <div id="form"></div>
+        <div id="json-panel" hidden>
+          <label for="json">Запрос JSON</label>
+          <textarea id="json" spellcheck="false" rows="18"></textarea>
+        </div>
+        <div class="input-actions">
+          <label class="file-button" for="import">Импорт JSON</label>
+          <input type="file" id="import" accept=".json,application/json" class="sr-only">
+          <button class="primary" type="button" id="analyze">Проверить назначения</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </aside>
+
+      <section class="results" aria-labelledby="results-title" aria-busy="false">
+        <header class="panel-top result-header">
+          <div>
+            <h2 id="results-title">Результат анализа</h2>
+            <p id="report-status" role="status">Загружается демонстрационный случай</p>
+          </div>
+          <button id="export" type="button" disabled>Скачать JSON</button>
+        </header>
+        <div id="report"></div>
+      </section>
+    </div>
+  </main>
+  <template id="row-tools"><button type="button" class="remove" aria-label="Удалить строку">×</button></template>
+</body>
+</html>

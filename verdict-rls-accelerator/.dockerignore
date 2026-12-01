@@ -1,0 +1,5 @@
+.venv
+.git
+.verdict
+**/__pycache__
+*.log

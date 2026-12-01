@@ -1,0 +1,1128 @@
+{
+  "version": "2026.12-pilot.2",
+  "dictionary_version": "pilot-rls-public.1",
+  "clinical_review": "prototype",
+  "sources": [
+    {
+      "id": "62_3",
+      "edition": "2024",
+      "diagnoses": [
+        "I10"
+      ]
+    },
+    {
+      "id": "290_2",
+      "edition": "2022",
+      "diagnoses": [
+        "E11",
+        "E11.2",
+        "E11.3",
+        "E11.4",
+        "E11.5",
+        "E11.6",
+        "E11.7",
+        "E11.8",
+        "E11.9"
+      ]
+    },
+    {
+      "id": "469_3",
+      "edition": "2024",
+      "diagnoses": [
+        "N18"
+      ]
+    },
+    {
+      "id": "156_2",
+      "edition": "2024",
+      "diagnoses": [
+        "I50"
+      ]
+    }
+  ],
+  "passages": {
+    "htnCombo": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Абзац о стартовой комбинированной терапии",
+      "start": "Всем пациентам с АГ (кроме пациентов низкого риска",
+      "stop": "ЕОК/ЕОАГ IA (УУР А, УДД 1)",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "htnGradeOne": {
+      "section": "3. Лечение",
+      "locator": "Вводный тезис о пациентах с АГ 1-й степени",
+      "start": "Всем пациентам с АГ 1-й степени рекомендуется проводить мероприятия",
+      "stop": "ЕОК/ЕОАГ IIаB (УУР B, УДД 1)",
+      "uur": "B",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "htnSalt": {
+      "section": "3.3 Немедикаментозное лечение",
+      "locator": "Абзац об употреблении соли",
+      "start": "Всем пациентам с АГ для улучшения контроля заболевания рекомендуется ограничение",
+      "stop": "ЕОК/ЕОАГ IA (УУР A, УДД 1)",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "htnAvoid": {
+      "section": "3.6.4 Артериальная гипертензия и сердечная недостаточность",
+      "locator": "Абзац о дилтиаземе и верапамиле",
+      "start": "Назначение дилтиазема и верапамила**",
+      "stop": "ЕОК IIIC (УУР А, УДД 2)",
+      "uur": "A",
+      "udd": 2,
+      "upstream_section": "doc_3"
+    },
+    "dmMet": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Абзац о продолжении метформина",
+      "start": "Следует использовать метформин**",
+      "stop": "На любом этапе лечения",
+      "upstream_section": "doc_3"
+    },
+    "dmMetStart": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Тезис об инициации терапии",
+      "start": "Рекомендуется использование метформина** в качестве приоритетного",
+      "stop": "Уровень убедительности рекомендаций А",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "dmRenal": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Таблица 11, строка «Бигуаниды», графа «Примечания»",
+      "start": "Противопоказан при рСКФ <30",
+      "stop": "Препарат должен быть отменен",
+      "upstream_section": "doc_3"
+    },
+    "dmDapa": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Таблица 14, сноска 2 к дапаглифлозину",
+      "start": "Не инициировать при рСКФ < 25",
+      "stop": "3 Не инициировать при рСКФ",
+      "upstream_section": "doc_3"
+    },
+    "dmDapaRow": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Таблица 14, строка «Дапаглифлозин»",
+      "start": "Дапаглифлозин** С 1 – 42",
+      "stop": "Эмпаглифлозин** С 1 – 3",
+      "upstream_section": "doc_3"
+    },
+    "dmDiet": {
+      "section": "3.3.1 Рекомендации по питанию",
+      "locator": "Первый тезис о питании",
+      "start": "Рекомендуется рассматривать питание",
+      "stop": "Уровень убедительности рекомендаций С",
+      "uur": "C",
+      "udd": 5,
+      "upstream_section": "doc_3"
+    },
+    "dmActivity": {
+      "section": "3.3.2 Рекомендации по физической активности",
+      "locator": "Тезис и комментарий об индивидуальном подборе",
+      "start": "Рекомендуется регулярная физическая активность",
+      "stop": "Рекомендуются аэробные физические упражнения",
+      "uur": "A",
+      "udd": 2,
+      "upstream_section": "doc_3"
+    },
+    "ckdRa": {
+      "section": "3.1 Общие подходы к лечению",
+      "locator": "Тезис о ренопротекции при ХБП С1–С5",
+      "start": "У пациентов с ХБП С1-С5 вне зависимости от наличия СД и АГ",
+      "stop": "Уровень убедительности рекомендаций A",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "ckdExercise": {
+      "section": "3.1 Общие подходы к лечению",
+      "locator": "Тезис об активности при ХБП С1–С5Д",
+      "start": "В рамках мероприятий по терапевтическому изменению стиля жизни мы рекомендуем пациентам с ХБП С1-С5Д поддержание",
+      "stop": "Уровень убедительности рекомендаций А",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "ckdCriterion": {
+      "section": "Критерии оценки качества медицинской помощи",
+      "locator": "Критерий № 16",
+      "start": "Пациенту с ХБП С1-С5 проведено лечение",
+      "stop": "17. Пациенту",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_criteria"
+    },
+    "hfSglt": {
+      "section": "3.1.2.4 Дапаглифлозин и эмпаглифлозин",
+      "locator": "Тезис об иНГЛТ-2 при симптомной ХСНнФВ",
+      "start": "Дапаглифлозин**/эмпаглифлозин** рекомендуются всем пациентам с симптомной ХСНнФВ",
+      "stop": "ЕОК IА (УУР А, УДД 1)",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "hfDose": {
+      "section": "3.1.2.4 Дапаглифлозин и эмпаглифлозин",
+      "locator": "Комментарий о фиксированной дозировке",
+      "start": "Для лечения пациентов с ХСНнФВ препараты дапаглифлозин**",
+      "stop": "Практические аспекты",
+      "upstream_section": "doc_3"
+    },
+    "hfRehab": {
+      "section": "4. Медицинская реабилитация",
+      "locator": "Тезис о стабильной ХСН",
+      "start": "Рекомендуется всех пациентов с клинически стабильной ХСН",
+      "stop": "ЕОК IА (УУР А, УДД 1)",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_4"
+    }
+  },
+  "rules": [
+    {
+      "id": "ah.start_combo",
+      "source": "62_3",
+      "title": "Предпочтительная стартовая комбинация при неосложнённой АГ",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "age_years",
+            "value": 80,
+            "op": "lt"
+          },
+          {
+            "any": [
+              {
+                "field": "sex",
+                "value": "male",
+                "op": "eq"
+              },
+              {
+                "field": "context.pregnant",
+                "value": false,
+                "op": "eq"
+              }
+            ]
+          },
+          {
+            "field": "context.combination_strategy_applicable",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "htnCombo"
+      ],
+      "alternatives": [
+        [
+          "acei",
+          "dihydropyridine"
+        ],
+        [
+          "arb",
+          "dihydropyridine"
+        ],
+        [
+          "acei",
+          "thiazide"
+        ],
+        [
+          "arb",
+          "thiazide"
+        ]
+      ]
+    },
+    {
+      "id": "ah.grade_one_lifestyle",
+      "source": "62_3",
+      "title": "Изменение образа жизни при АГ 1-й степени",
+      "kind": "lifestyle",
+      "when": {"all": [
+        {"field": "age_years", "op": "gte", "value": 18},
+        {"field": "diagnosis.grade", "op": "eq", "value": "1"}
+      ]},
+      "citations": ["htnGradeOne"]
+    },
+    {
+      "id": "ah.salt",
+      "source": "62_3",
+      "title": "Ограничение употребления соли",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "htnSalt"
+      ]
+    },
+    {
+      "id": "ah.hf_ccb",
+      "source": "62_3",
+      "title": "Ограничение дилтиазема и верапамила при АГ и ХСНнФВ",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.confirmed_hf",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "observation.lvef",
+            "value": 40,
+            "op": "lte"
+          }
+        ]
+      },
+      "citations": [
+        "htnAvoid"
+      ],
+      "alternatives": [
+        [
+          "diltiazem"
+        ],
+        [
+          "verapamil"
+        ]
+      ]
+    },
+    {
+      "id": "dm.metformin",
+      "source": "290_2",
+      "title": "Метформин при подтверждённой переносимости и отсутствии противопоказаний",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": "age_years",
+                "value": 18,
+                "op": "gte"
+              },
+              {
+                "any": [
+                  {
+                    "field": "sex",
+                    "value": "male",
+                    "op": "eq"
+                  },
+                  {
+                    "field": "context.pregnant",
+                    "value": false,
+                    "op": "eq"
+                  }
+                ]
+              },
+              {
+                "field": "context.breastfeeding",
+                "value": false,
+                "op": "eq"
+              },
+              {
+                "field": "context.metformin_tolerated",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "context.metformin_contraindications_reviewed_absent",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "observation.egfr",
+                "value": 30,
+                "op": "gte"
+              }
+            ]
+          },
+          {
+            "field": "context.initiating_glucose_lowering",
+            "value": false,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "dmMet"
+      ],
+      "alternatives": [
+        [
+          "metformin"
+        ]
+      ]
+    },
+    {
+      "id": "dm.metformin_start",
+      "source": "290_2",
+      "title": "Рассмотреть метформин при начале сахароснижающей терапии",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": "age_years",
+                "value": 18,
+                "op": "gte"
+              },
+              {
+                "any": [
+                  {
+                    "field": "sex",
+                    "value": "male",
+                    "op": "eq"
+                  },
+                  {
+                    "field": "context.pregnant",
+                    "value": false,
+                    "op": "eq"
+                  }
+                ]
+              },
+              {
+                "field": "context.breastfeeding",
+                "value": false,
+                "op": "eq"
+              },
+              {
+                "field": "context.metformin_tolerated",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "context.metformin_contraindications_reviewed_absent",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "observation.egfr",
+                "value": 30,
+                "op": "gte"
+              }
+            ]
+          },
+          {
+            "field": "context.initiating_glucose_lowering",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "dmMetStart"
+      ],
+      "alternatives": [
+        [
+          "metformin"
+        ]
+      ]
+    },
+    {
+      "id": "dm.metformin_renal_avoid",
+      "source": "290_2",
+      "title": "Ограничение метформина при рСКФ ниже порога из КР",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "observation.egfr",
+            "value": 30,
+            "op": "lt"
+          }
+        ]
+      },
+      "citations": [
+        "dmRenal"
+      ],
+      "alternatives": [
+        [
+          "metformin"
+        ]
+      ]
+    },
+    {
+      "id": "dm.metformin_maternity",
+      "source": "290_2",
+      "title": "Ограничение метформина при беременности или лактации",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "any": [
+              {
+                "field": "context.pregnant",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "context.breastfeeding",
+                "value": true,
+                "op": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "dmRenal"
+      ],
+      "alternatives": [
+        [
+          "metformin"
+        ]
+      ]
+    },
+    {
+      "id": "dm.metformin_dose",
+      "source": "290_2",
+      "title": "Предел суточной дозы метформина при сниженной рСКФ",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "observation.egfr",
+            "value": 30,
+            "op": "gte"
+          },
+          {
+            "field": "observation.egfr",
+            "value": 45,
+            "op": "lt"
+          }
+        ]
+      },
+      "citations": [
+        "dmRenal"
+      ],
+      "regimen": {
+        "ingredient": "metformin",
+        "daily_mg_max": 1000
+      }
+    },
+    {
+      "id": "dm.dapa_start_renal",
+      "source": "290_2",
+      "medication_phase": "start",
+      "title": "Ограничение начала дапаглифлозина при низкой рСКФ",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "observation.egfr",
+            "value": 25,
+            "op": "lt"
+          },
+          {
+            "field": "therapy.start.dapagliflozin",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "dmDapaRow",
+        "dmDapa"
+      ],
+      "alternatives": [
+        [
+          "dapagliflozin"
+        ]
+      ]
+    },
+    {
+      "id": "dm.nutrition",
+      "source": "290_2",
+      "title": "Питание как часть плана лечения СД2",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "dmDiet"
+      ]
+    },
+    {
+      "id": "dm.activity",
+      "source": "290_2",
+      "title": "Индивидуальный подбор физической активности при СД2",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "dmActivity"
+      ]
+    },
+    {
+      "id": "ckd.raas",
+      "source": "469_3",
+      "title": "Ингибитор АПФ или БРА при ХБП С1–С5 при отсутствии противопоказаний",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "diagnosis.stage",
+            "value": [
+              "G1",
+              "G2",
+              "G3a",
+              "G3b",
+              "G4",
+              "G5"
+            ],
+            "op": "in"
+          },
+          {
+            "field": "context.raas_contraindications_reviewed_absent",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "ckdRa",
+        "ckdCriterion"
+      ],
+      "alternatives": [
+        [
+          "acei"
+        ],
+        [
+          "arb"
+        ]
+      ]
+    },
+    {
+      "id": "ckd.activity",
+      "source": "469_3",
+      "title": "Физическая активность при ХБП",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "diagnosis.stage",
+            "value": [
+              "G1",
+              "G2",
+              "G3a",
+              "G3b",
+              "G4",
+              "G5",
+              "G5D"
+            ],
+            "op": "in"
+          }
+        ]
+      },
+      "citations": [
+        "ckdExercise"
+      ]
+    },
+    {
+      "id": "hf.sglt2",
+      "source": "156_2",
+      "title": "Дапаглифлозин или эмпаглифлозин при симптомной ХСНнФВ",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.symptomatic_hf",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "observation.lvef",
+            "value": 40,
+            "op": "lte"
+          },
+          {
+            "field": "context.sglt2_contraindications_reviewed_absent",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "hfSglt"
+      ],
+      "alternatives": [
+        [
+          "dapagliflozin"
+        ],
+        [
+          "empagliflozin"
+        ]
+      ]
+    },
+    {
+      "id": "hf.dapa_dose",
+      "source": "156_2",
+      "title": "Суточная доза дапаглифлозина в разделе о ХСНнФВ",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.symptomatic_hf",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "observation.lvef",
+            "value": 40,
+            "op": "lte"
+          },
+          {
+            "field": "context.sglt2_contraindications_reviewed_absent",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "hfDose"
+      ],
+      "regimen": {
+        "ingredient": "dapagliflozin",
+        "daily_mg_min": 10,
+        "daily_mg_max": 10
+      }
+    },
+    {
+      "id": "hf.empa_dose",
+      "source": "156_2",
+      "title": "Суточная доза эмпаглифлозина в разделе о ХСНнФВ",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.symptomatic_hf",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "observation.lvef",
+            "value": 40,
+            "op": "lte"
+          },
+          {
+            "field": "context.sglt2_contraindications_reviewed_absent",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "hfDose"
+      ],
+      "regimen": {
+        "ingredient": "empagliflozin",
+        "daily_mg_min": 10,
+        "daily_mg_max": 10
+      }
+    },
+    {
+      "id": "hf.rehab",
+      "source": "156_2",
+      "title": "Комплексная кардиореабилитация при клинически стабильной ХСН",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.stable_chronic_care",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "hfRehab"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "metformin",
+      "label": "Метформин, обычное высвобождение",
+      "aliases": [
+        "метформин",
+        "metformin",
+        "Глюкофаж"
+      ],
+      "ingredients": [
+        "metformin"
+      ],
+      "formulation": "immediate"
+    },
+    {
+      "id": "metformin_xr",
+      "label": "Метформин, пролонгированное высвобождение",
+      "aliases": [
+        "метформин",
+        "metformin",
+        "Глюкофаж Лонг"
+      ],
+      "ingredients": [
+        "metformin"
+      ],
+      "formulation": "extended"
+    },
+    {
+      "id": "amlodipine",
+      "label": "Амлодипин",
+      "aliases": [
+        "amlodipine"
+      ],
+      "ingredients": [
+        "amlodipine"
+      ],
+      "rls_substance_id": 138,
+      "rls_form_id": 4
+    },
+    {
+      "id": "valsartan",
+      "label": "Валсартан",
+      "aliases": [
+        "valsartan"
+      ],
+      "ingredients": [
+        "valsartan"
+      ],
+      "rls_substance_id": 217,
+      "rls_form_id": 23
+    },
+    {
+      "id": "hydrochlorothiazide",
+      "label": "Гидрохлоротиазид",
+      "aliases": [
+        "hydrochlorothiazide"
+      ],
+      "ingredients": [
+        "hydrochlorothiazide"
+      ],
+      "rls_substance_id": 179,
+      "rls_form_id": 4
+    },
+    {
+      "id": "bisoprolol",
+      "label": "Бисопролол",
+      "aliases": [
+        "bisoprolol"
+      ],
+      "ingredients": [
+        "bisoprolol"
+      ],
+      "rls_substance_id": 678,
+      "rls_form_id": 23
+    },
+    {
+      "id": "atorvastatin",
+      "label": "Аторвастатин",
+      "aliases": [
+        "atorvastatin"
+      ],
+      "ingredients": [
+        "atorvastatin"
+      ],
+      "rls_substance_id": 2230,
+      "rls_form_id": 4
+    },
+    {
+      "id": "febuxostat",
+      "label": "Фебуксостат",
+      "aliases": [
+        "febuxostat"
+      ],
+      "ingredients": [
+        "febuxostat"
+      ],
+      "rls_substance_id": 3524,
+      "rls_form_id": 23
+    },
+    {
+      "id": "losartan",
+      "label": "Лозартан",
+      "aliases": [
+        "losartan"
+      ],
+      "ingredients": [
+        "losartan"
+      ]
+    },
+    {
+      "id": "enalapril",
+      "label": "Эналаприл",
+      "aliases": [
+        "enalapril"
+      ],
+      "ingredients": [
+        "enalapril"
+      ]
+    },
+    {
+      "id": "perindopril",
+      "label": "Периндоприл",
+      "aliases": [
+        "perindopril"
+      ],
+      "ingredients": [
+        "perindopril"
+      ]
+    },
+    {
+      "id": "indapamide",
+      "label": "Индапамид",
+      "aliases": [
+        "indapamide"
+      ],
+      "ingredients": [
+        "indapamide"
+      ]
+    },
+    {
+      "id": "lisinopril",
+      "label": "Лизиноприл",
+      "aliases": [
+        "lisinopril"
+      ],
+      "ingredients": [
+        "lisinopril"
+      ]
+    },
+    {
+      "id": "ramipril",
+      "label": "Рамиприл",
+      "aliases": [
+        "ramipril"
+      ],
+      "ingredients": [
+        "ramipril"
+      ]
+    },
+    {
+      "id": "telmisartan",
+      "label": "Телмисартан",
+      "aliases": [
+        "telmisartan"
+      ],
+      "ingredients": [
+        "telmisartan"
+      ]
+    },
+    {
+      "id": "candesartan",
+      "label": "Кандесартан",
+      "aliases": [
+        "candesartan"
+      ],
+      "ingredients": [
+        "candesartan"
+      ]
+    },
+    {
+      "id": "nifedipine",
+      "label": "Нифедипин",
+      "aliases": [
+        "nifedipine"
+      ],
+      "ingredients": [
+        "nifedipine"
+      ]
+    },
+    {
+      "id": "felodipine",
+      "label": "Фелодипин",
+      "aliases": [
+        "felodipine"
+      ],
+      "ingredients": [
+        "felodipine"
+      ]
+    },
+    {
+      "id": "chlorthalidone",
+      "label": "Хлорталидон",
+      "aliases": [
+        "chlorthalidone"
+      ],
+      "ingredients": [
+        "chlorthalidone"
+      ]
+    },
+    {
+      "id": "verapamil",
+      "label": "Верапамил",
+      "aliases": [
+        "verapamil"
+      ],
+      "ingredients": [
+        "verapamil"
+      ]
+    },
+    {
+      "id": "diltiazem",
+      "label": "Дилтиазем",
+      "aliases": [
+        "diltiazem"
+      ],
+      "ingredients": [
+        "diltiazem"
+      ]
+    },
+    {
+      "id": "dapagliflozin",
+      "label": "Дапаглифлозин",
+      "aliases": [
+        "dapagliflozin",
+        "Форсига"
+      ],
+      "ingredients": [
+        "dapagliflozin"
+      ]
+    },
+    {
+      "id": "empagliflozin",
+      "label": "Эмпаглифлозин",
+      "aliases": [
+        "empagliflozin",
+        "Джардинс"
+      ],
+      "ingredients": [
+        "empagliflozin"
+      ]
+    },
+    {
+      "id": "met_dapa",
+      "label": "Дапаглифлозин + метформин",
+      "aliases": [
+        "метформин + дапаглифлозин"
+      ],
+      "ingredients": [
+        "dapagliflozin",
+        "metformin"
+      ]
+    },
+    {
+      "id": "amlo_val",
+      "label": "Амлодипин + валсартан",
+      "aliases": [
+        "валсартан + амлодипин",
+        "Эксфорж"
+      ],
+      "ingredients": [
+        "amlodipine",
+        "valsartan"
+      ]
+    },
+    {
+      "id": "per_ind",
+      "label": "Периндоприл + индапамид",
+      "aliases": [
+        "индапамид + периндоприл"
+      ],
+      "ingredients": [
+        "perindopril",
+        "indapamide"
+      ]
+    }
+  ],
+  "groups": {
+    "acei": [
+      "enalapril",
+      "perindopril",
+      "lisinopril",
+      "ramipril"
+    ],
+    "arb": [
+      "losartan",
+      "valsartan",
+      "telmisartan",
+      "candesartan"
+    ],
+    "dihydropyridine": [
+      "amlodipine",
+      "nifedipine",
+      "felodipine"
+    ],
+    "thiazide": [
+      "hydrochlorothiazide",
+      "indapamide",
+      "chlorthalidone"
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "payload": {
+    "medication": [
+      {
+        "activeSubstanceId": 179,
+        "dosageFormId": 4
+      },
+      {
+        "activeSubstanceId": 138,
+        "dosageFormId": 4
+      },
+      {
+        "activeSubstanceId": 217,
+        "dosageFormId": 23
+      },
+      {
+        "activeSubstanceId": 678,
+        "dosageFormId": 23
+      },
+      {
+        "activeSubstanceId": 2230,
+        "dosageFormId": 4
+      },
+      {
+        "activeSubstanceId": 3524,
+        "dosageFormId": 23
+      }
+    ],
+    "patient": {
+      "parameters": [
+        {
+          "paramId": 1,
+          "value": "10",
+          "unitId": 6
+        },
+        {
+          "paramId": 2,
+          "selectorId": null,
+          "value": 6,
+          "unitId": 3
+        },
+        {
+          "paramId": 3,
+          "value": 17,
+          "unitId": 4
+        },
+        {
+          "paramId": 5,
+          "value": 75,
+          "unitId": 2
+        },
+        {
+          "paramId": 11,
+          "value": "Заболевания печени"
+        },
+        {
+          "paramId": 12,
+          "selectorId": 98126,
+          "value": 2,
+          "unitId": null
+        }
+      ]
+    },
+    "terms": [
+      {
+        "termId": 17
+      },
+      {
+        "termId": 18
+      },
+      {
+        "termId": 51
+      },
+      {
+        "termId": 88
+      },
+      {
+        "termId": 144
+      },
+      {
+        "termId": 145
+      },
+      {
+        "termId": 148
+      },
+      {
+        "termId": 215
+      },
+      {
+        "termId": 252
+      },
+      {
+        "termId": 263
+      },
+      {
+        "termId": 312
+      },
+      {
+        "termId": 364
+      },
+      {
+        "termId": 374
+      }
+    ],
+    "mkbIds": [
+      318,
+      1869,
+      5954
+    ],
+    "classes": [
+      1,
+      2
+    ]
+  }
+}
