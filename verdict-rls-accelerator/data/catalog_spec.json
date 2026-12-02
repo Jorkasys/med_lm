@@ -1,6 +1,6 @@
 {
-  "version": "2026.12-pilot.2",
-  "dictionary_version": "pilot-rls-public.1",
+  "version": "2026.12-pilot.3",
+  "dictionary_version": "pilot-rls-public.2",
   "clinical_review": "prototype",
   "sources": [
     {
@@ -183,6 +183,105 @@
       "uur": "A",
       "udd": 1,
       "upstream_section": "doc_4"
+    },
+    "htnStartAdult": {
+      "section": "3.1 Показания к антигипертензивной терапии",
+      "locator": "Тезис для возраста 18–79 лет",
+      "start": "Рекомендуется начать антигипертензивную терапии у пациентов с АГ 18-79",
+      "stop": "ЕОК/ЕОАГ IА",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "htnStartOlder": {
+      "section": "3.1 Показания к антигипертензивной терапии",
+      "locator": "Тезис для возраста от 80 лет и комментарий",
+      "start": "Рекомендуется начать антигипертензивную терапии у пациентов с АГ ≥80",
+      "stop": "Пациентам с АГ 2-й или 3-й степени",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "htnClasses": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Перечень пяти классов",
+      "start": "Основой антигипертензивной терапии для снижения АД",
+      "stop": "Противопоказания к назначению",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_3"
+    },
+    "htnRaasLimit": {
+      "section": "3.4.2 Лекарственные средства для лечения артериальной гипертензии",
+      "locator": "Абсолютные противопоказания для иАПФ и БРА",
+      "start": "Для всех пациентов с АГ в связи с наличием абсолютных",
+      "stop": "Блокаторы кальциевых каналов",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_3"
+    },
+    "htnDoubleRaas": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Тезис о двух ингибиторах РААС",
+      "start": "Всем пациентам с АГ не рекомендуется назначение комбинации двух иРААС",
+      "stop": "ЕОК/ЕОАГ IIIА",
+      "uur": "A",
+      "udd": 1,
+      "upstream_section": "doc_3"
+    },
+    "dmHba1cMono": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Абзац о стартовой монотерапии и исключениях",
+      "start": "Если исходный показатель HbA1c находится в целевом диапазоне",
+      "stop": "Эффективным считается темп снижения",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_3"
+    },
+    "dmHba1cDual": {
+      "section": "3.4.1 Общие принципы медикаментозной терапии",
+      "locator": "Абзац о рассмотрении стартовой комбинации",
+      "start": "Если исходный показатель HbA1c превышает индивидуальный целевой уровень на 1.0-2.5%",
+      "stop": "Эффективным считается темп снижения",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_3"
+    },
+    "dmSgltHead": {
+      "section": "Приложение А3. Характеристики сахароснижающих препаратов",
+      "locator": "Заголовки таблицы дозирования",
+      "start": "АТХ-классификация Международное непатентованное наименование Суточная доза",
+      "stop": "Производные сульфонилмочевины",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_a3"
+    },
+    "dmSgltRows": {
+      "section": "Приложение А3. Характеристики сахароснижающих препаратов",
+      "locator": "Строки о дапаглифлозине и эмпаглифлозине",
+      "start": "Дапаглифлозин** 5 – 10 1 24",
+      "stop": "Канаглифлозин 100",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_a3"
+    },
+    "hfStart": {
+      "section": "Приложение А3-6. Практические аспекты применения иНГЛТ-2",
+      "locator": "Алгоритм начала терапии",
+      "start": "Алгоритм назначения: начало терапии рекомендовано при стабильной гемодинамике",
+      "stop": "известно, что после начала терапии",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_a3"
+    },
+    "hfSgltLimit": {
+      "section": "Приложение А3-6. Практические аспекты применения иНГЛТ-2",
+      "locator": "Противопоказания",
+      "start": "Противопоказания к назначению: СД 1 типа беременность",
+      "stop": "Применение с осторожностью/под контролем специалиста-кардиолога",
+      "uur": null,
+      "udd": null,
+      "upstream_section": "doc_a3"
     }
   },
   "rules": [
@@ -251,11 +350,23 @@
       "source": "62_3",
       "title": "Изменение образа жизни при АГ 1-й степени",
       "kind": "lifestyle",
-      "when": {"all": [
-        {"field": "age_years", "op": "gte", "value": 18},
-        {"field": "diagnosis.grade", "op": "eq", "value": "1"}
-      ]},
-      "citations": ["htnGradeOne"]
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "diagnosis.grade",
+            "op": "eq",
+            "value": "1"
+          }
+        ]
+      },
+      "citations": [
+        "htnGradeOne"
+      ]
     },
     {
       "id": "ah.salt",
@@ -427,11 +538,17 @@
             "field": "context.initiating_glucose_lowering",
             "value": true,
             "op": "eq"
+          },
+          {
+            "field": "derived.hba1c_above_target",
+            "op": "lt",
+            "value": 1
           }
         ]
       },
       "citations": [
-        "dmMetStart"
+        "dmMetStart",
+        "dmHba1cMono"
       ],
       "alternatives": [
         [
@@ -723,24 +840,32 @@
       "when": {
         "all": [
           {
-            "field": "age_years",
-            "value": 18,
-            "op": "gte"
+            "all": [
+              {
+                "field": "age_years",
+                "value": 18,
+                "op": "gte"
+              },
+              {
+                "field": "context.symptomatic_hf",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "observation.lvef",
+                "value": 40,
+                "op": "lte"
+              },
+              {
+                "field": "context.sglt2_contraindications_reviewed_absent",
+                "value": true,
+                "op": "eq"
+              }
+            ]
           },
           {
-            "field": "context.symptomatic_hf",
-            "value": true,
-            "op": "eq"
-          },
-          {
-            "field": "observation.lvef",
-            "value": 40,
-            "op": "lte"
-          },
-          {
-            "field": "context.sglt2_contraindications_reviewed_absent",
-            "value": true,
-            "op": "eq"
+            "field": "therapy.dapagliflozin",
+            "value": true
           }
         ]
       },
@@ -761,24 +886,32 @@
       "when": {
         "all": [
           {
-            "field": "age_years",
-            "value": 18,
-            "op": "gte"
+            "all": [
+              {
+                "field": "age_years",
+                "value": 18,
+                "op": "gte"
+              },
+              {
+                "field": "context.symptomatic_hf",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "observation.lvef",
+                "value": 40,
+                "op": "lte"
+              },
+              {
+                "field": "context.sglt2_contraindications_reviewed_absent",
+                "value": true,
+                "op": "eq"
+              }
+            ]
           },
           {
-            "field": "context.symptomatic_hf",
-            "value": true,
-            "op": "eq"
-          },
-          {
-            "field": "observation.lvef",
-            "value": 40,
-            "op": "lte"
-          },
-          {
-            "field": "context.sglt2_contraindications_reviewed_absent",
-            "value": true,
-            "op": "eq"
+            "field": "therapy.empagliflozin",
+            "value": true
           }
         ]
       },
@@ -813,6 +946,425 @@
       "citations": [
         "hfRehab"
       ]
+    },
+    {
+      "id": "ah.start_adult",
+      "source": "62_3",
+      "title": "Показание к началу антигипертензивной терапии в возрасте 18–79 лет",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "context.initiating_antihypertensive",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "context.frailty",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "field": "age_years",
+            "op": "lt",
+            "value": 80
+          },
+          {
+            "any": [
+              {
+                "field": "observation.sbp",
+                "op": "gte",
+                "value": 140
+              },
+              {
+                "field": "observation.dbp",
+                "op": "gte",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "htnStartAdult",
+        "htnClasses"
+      ],
+      "alternatives": [
+        [
+          "acei"
+        ],
+        [
+          "arb"
+        ],
+        [
+          "beta_blocker"
+        ],
+        [
+          "calcium_channel_blocker"
+        ],
+        [
+          "thiazide"
+        ]
+      ]
+    },
+    {
+      "id": "ah.start_older",
+      "source": "62_3",
+      "title": "Показание к началу антигипертензивной терапии с 80 лет",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "context.initiating_antihypertensive",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "context.frailty",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 80
+          },
+          {
+            "field": "observation.sbp",
+            "op": "gte",
+            "value": 160
+          }
+        ]
+      },
+      "citations": [
+        "htnStartOlder",
+        "htnClasses"
+      ],
+      "alternatives": [
+        [
+          "acei"
+        ],
+        [
+          "arb"
+        ],
+        [
+          "beta_blocker"
+        ],
+        [
+          "calcium_channel_blocker"
+        ],
+        [
+          "thiazide"
+        ]
+      ]
+    },
+    {
+      "id": "ah.raas_potassium",
+      "source": "62_3",
+      "title": "Ограничение иАПФ и БРА при высокой гиперкалиемии",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "observation.potassium",
+            "op": "gte",
+            "value": 5.5
+          }
+        ]
+      },
+      "citations": [
+        "htnRaasLimit"
+      ],
+      "alternatives": [
+        [
+          "acei"
+        ],
+        [
+          "arb"
+        ]
+      ]
+    },
+    {
+      "id": "ah.raas_pregnancy",
+      "source": "62_3",
+      "title": "Ограничение иАПФ и БРА во время беременности или грудного вскармливания",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "any": [
+              {
+                "field": "context.pregnant",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "context.breastfeeding",
+                "op": "eq",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "htnRaasLimit"
+      ],
+      "alternatives": [
+        [
+          "acei"
+        ],
+        [
+          "arb"
+        ]
+      ]
+    },
+    {
+      "id": "ah.double_raas",
+      "source": "62_3",
+      "title": "Ограничение комбинации двух ингибиторов РААС",
+      "kind": "avoid",
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "citations": [
+        "htnDoubleRaas"
+      ],
+      "alternatives": [
+        [
+          "raas_inhibitor",
+          "raas_inhibitor"
+        ]
+      ]
+    },
+    {
+      "id": "dm.initial_combination",
+      "source": "290_2",
+      "title": "Рассмотреть комбинированную стартовую терапию по исходному HbA1c",
+      "kind": "strategy",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "context.initiating_glucose_lowering",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "derived.hba1c_above_target",
+            "op": "gte",
+            "value": 1
+          },
+          {
+            "field": "derived.hba1c_above_target",
+            "op": "lte",
+            "value": 2.5
+          }
+        ]
+      },
+      "citations": [
+        "dmHba1cDual"
+      ]
+    },
+    {
+      "id": "dm.dapagliflozin_schedule",
+      "source": "290_2",
+      "title": "Суточная доза и кратность дапаглифлозина по КР СД2",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "therapy.dapagliflozin",
+            "value": true
+          }
+        ]
+      },
+      "citations": [
+        "dmSgltHead",
+        "dmSgltRows"
+      ],
+      "regimen": {
+        "ingredient": "dapagliflozin",
+        "daily_mg_min": 5,
+        "daily_mg_max": 10,
+        "administrations_per_day": 1
+      }
+    },
+    {
+      "id": "hf.dapagliflozin_start_limit",
+      "source": "156_2",
+      "title": "Ограничение начала дапаглифлозина при низком САД или сниженной рСКФ",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": "age_years",
+                "op": "gte",
+                "value": 18
+              },
+              {
+                "field": "context.symptomatic_hf",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "observation.lvef",
+                "op": "lte",
+                "value": 40
+              }
+            ]
+          },
+          {
+            "field": "therapy.start.dapagliflozin",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "any": [
+              {
+                "field": "observation.sbp",
+                "op": "lt",
+                "value": 95
+              },
+              {
+                "field": "observation.egfr",
+                "op": "lt",
+                "value": 20
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "hfStart",
+        "hfSgltLimit"
+      ],
+      "alternatives": [
+        [
+          "dapagliflozin"
+        ]
+      ],
+      "medication_phase": "start"
+    },
+    {
+      "id": "dm.empagliflozin_schedule",
+      "source": "290_2",
+      "title": "Суточная доза и кратность эмпаглифлозина по КР СД2",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "op": "gte",
+            "value": 18
+          },
+          {
+            "field": "therapy.empagliflozin",
+            "value": true
+          }
+        ]
+      },
+      "citations": [
+        "dmSgltHead",
+        "dmSgltRows"
+      ],
+      "regimen": {
+        "ingredient": "empagliflozin",
+        "daily_mg_min": 10,
+        "daily_mg_max": 25,
+        "administrations_per_day": 1
+      }
+    },
+    {
+      "id": "hf.empagliflozin_start_limit",
+      "source": "156_2",
+      "title": "Ограничение начала эмпаглифлозина при низком САД или сниженной рСКФ",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": "age_years",
+                "op": "gte",
+                "value": 18
+              },
+              {
+                "field": "context.symptomatic_hf",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "observation.lvef",
+                "op": "lte",
+                "value": 40
+              }
+            ]
+          },
+          {
+            "field": "therapy.start.empagliflozin",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "any": [
+              {
+                "field": "observation.sbp",
+                "op": "lt",
+                "value": 95
+              },
+              {
+                "field": "observation.egfr",
+                "op": "lt",
+                "value": 20
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "hfStart",
+        "hfSgltLimit"
+      ],
+      "alternatives": [
+        [
+          "empagliflozin"
+        ]
+      ],
+      "medication_phase": "start"
     }
   ],
   "products": [
@@ -1123,6 +1675,38 @@
       "hydrochlorothiazide",
       "indapamide",
       "chlorthalidone"
+    ],
+    "beta_blocker": [
+      "bisoprolol"
+    ],
+    "calcium_channel_blocker": [
+      "amlodipine",
+      "nifedipine",
+      "felodipine",
+      "diltiazem",
+      "verapamil"
+    ],
+    "raas_inhibitor": [
+      "enalapril",
+      "perindopril",
+      "lisinopril",
+      "ramipril",
+      "losartan",
+      "valsartan",
+      "telmisartan",
+      "candesartan"
     ]
+  },
+  "component_names": {
+    "acei": "Ингибитор АПФ",
+    "arb": "Блокатор рецепторов ангиотензина II",
+    "dihydropyridine": "Дигидропиридиновый антагонист кальция",
+    "thiazide": "Тиазидный или тиазидоподобный диуретик",
+    "beta_blocker": "Бета-адреноблокатор",
+    "calcium_channel_blocker": "Блокатор кальциевых каналов",
+    "raas_inhibitor": "Ингибитор РААС",
+    "metformin": "Метформин",
+    "dapagliflozin": "Дапаглифлозин",
+    "empagliflozin": "Эмпаглифлозин"
   }
 }

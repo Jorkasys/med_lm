@@ -36,6 +36,13 @@
         "unit": "%",
         "kind": "lab",
         "measured_on": "2026-11-29"
+      },
+      {
+        "code": "potassium",
+        "value": 4.3,
+        "unit": "mmol/L",
+        "kind": "lab",
+        "measured_on": "2026-11-29"
       }
     ],
     "context": {
@@ -45,7 +52,9 @@
       "metformin_contraindications_reviewed_absent": true,
       "initiating_glucose_lowering": false,
       "combination_strategy_applicable": true,
-      "confirmed_hf": false
+      "confirmed_hf": false,
+      "initiating_antihypertensive": false,
+      "hba1c_target": 7
     },
     "medication_list_complete": true,
     "medications": [

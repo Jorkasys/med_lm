@@ -39,7 +39,10 @@ class Context(Input):
     combination_strategy_applicable: bool | None = None
     stable_chronic_care: bool | None = None
     difficult_to_control_bp: bool | None = None
+    initiating_antihypertensive: bool | None = None
+    frailty: bool | None = None
     initiating_glucose_lowering: bool | None = None
+    hba1c_target: Annotated[Decimal, Field(gt=0, le=100, allow_inf_nan=False, decimal_places=6)] | None = None
     symptomatic_hf: bool | None = None
     confirmed_hf: bool | None = None
     sglt2_contraindications_reviewed_absent: bool | None = None
@@ -51,6 +54,13 @@ class Dose(Input):
     unit: Label
     basis: Literal["per_dose", "per_day"]
     ingredient: Key | None = None
+    administrations_per_day: Positive | None = None
+
+    @model_validator(mode="after")
+    def frequency_is_for_single_dose(self):
+        if self.basis == "per_day" and self.administrations_per_day is not None:
+            raise ValueError("Кратность отдельной дозы указывается для basis=per_dose")
+        return self
 
 
 class Regimen(Input):
@@ -116,6 +126,7 @@ class Evidence(Input):
     uur: str | None = None
     udd: int | None = None
     snapshot_sha256: str
+    passage_key: str | None = None
 
 
 class Check(Input):
@@ -136,6 +147,13 @@ class Finding(Input):
     facts: dict[str, object] = Field(default_factory=dict)
     missing_fields: list[str] = Field(default_factory=list)
     completed: bool | None = None
+    evidence_role: Literal["clinical_thesis", "search_scope", "input_issue"] = "clinical_thesis"
+
+    @model_validator(mode="after")
+    def requires_evidence(self):
+        if self.evidence_role != "input_issue" and not self.evidence:
+            raise ValueError("Клинический результат требует ссылки и фрагмента КР")
+        return self
 
 
 class MedicationResult(Input):
@@ -145,6 +163,8 @@ class MedicationResult(Input):
     resolution: str
     candidates: list[str] = Field(default_factory=list)
     verdict: Literal["conforms", "deviates", "undetermined"]
+    indication_status: Literal["supported", "partial", "not_found", "insufficient_data", "outside_scope"]
+    regimen_status: Literal["conforms", "deviates", "insufficient_data", "not_covered"]
     findings: list[Finding]
 
 
@@ -170,6 +190,8 @@ class Analysis(Input):
     coverage: list[Coverage]
     checks: list[Check]
     medications: list[MedicationResult]
+    applicable_recommendations: list[Finding] = Field(default_factory=list)
+    unconfirmed_medications: list[Finding] = Field(default_factory=list)
     gaps: list[Finding]
     lifestyle: list[Finding]
     conflicts: list[Finding]

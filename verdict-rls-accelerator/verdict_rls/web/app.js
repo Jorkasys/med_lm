@@ -16,6 +16,8 @@ const contexts = {
   metformin_tolerated: "Переносимость метформина подтверждена",
   metformin_contraindications_reviewed_absent: "Противопоказания к метформину проверены и исключены",
   combination_strategy_applicable: "Врач подтвердил применимость стартовой комбинации при АГ",
+  initiating_antihypertensive: "Начало антигипертензивной терапии",
+  frailty: "Синдром старческой астении",
   initiating_glucose_lowering: "Начало сахароснижающей терапии",
   confirmed_hf: "Подтверждена ХСН",
   symptomatic_hf: "Симптомная ХСН",
@@ -34,6 +36,11 @@ const fields = {
   as_of: "Дата анализа",
   "observations.egfr": "рСКФ",
   "observations.lvef": "ФВ ЛЖ",
+  "observations.sbp": "Систолическое АД",
+  "observations.dbp": "Диастолическое АД",
+  "observations.potassium": "Калий",
+  "observations.hba1c": "Исходный HbA1c",
+  "context.hba1c_target": "Индивидуальный целевой HbA1c",
 };
 
 function node(tag, value = "", className = "") {
@@ -148,6 +155,7 @@ function medicationFields(item) {
       field(dose, "unit", "Единица дозы"),
       field(dose, "basis", "Расчёт", "text", {per_dose: "Разовая", per_day: "Суточная"}),
       field(dose, "ingredient", "Код компонента"),
+      field(dose, "administrations_per_day", "Частота отдельной разовой дозы", "number"),
     )));
   } else {
     const add = node("button", "Добавить режим", "add");
@@ -192,6 +200,7 @@ function renderForm() {
   const contextFields = Object.entries(contexts).map(([key, title]) =>
     field(patient.context, key, title, "tristate", {"": "Неизвестно", true: "Да", false: "Нет"}));
   context.append(grid(...contextFields, field(patient.context, "child_pugh", "Баллы по Чайлд–Пью", "number"),
+    field(patient.context, "hba1c_target", "Индивидуальный целевой HbA1c, %", "number"),
     field(patient.context, "allergies", "Аллергии через запятую", "labels"),
     field(patient, "lifestyle_completed", "Коды выполненных мер", "labels")));
   form.append(diagnoses, meds, measurements, context);
@@ -245,7 +254,8 @@ function selectMode(next) {
 function evidenceControls(item) {
   if (!item.evidence?.length && !Object.keys(item.facts ?? {}).length) return null;
   const details = node("details", "", "evidence");
-  details.append(node("summary", item.evidence?.length ? "Обоснование и источники" : "Использованные данные"));
+  const evidenceLabel = item.evidence_role === "search_scope" ? "Проверенные разделы КР" : "Обоснование и источники";
+  details.append(node("summary", item.evidence?.length ? evidenceLabel : "Использованные данные"));
   for (const source of item.evidence ?? []) {
     const figure = node("figure");
     const reference = node("a", source.title + " · " + source.edition);
@@ -255,6 +265,14 @@ function evidenceControls(item) {
     const caption = node("figcaption", [source.section, source.locator,
       source.uur ? "УУР " + source.uur + ", УДД " + source.udd : null].filter(Boolean).join(" · "));
     figure.append(reference, node("blockquote", source.quote), caption);
+    if (source.passage_key && currentReport?.catalog_version) {
+      const excerpt = node("a", "Сохранённый фрагмент");
+      excerpt.href = "/api/v1/sources/" + encodeURIComponent(source.source_id) + "/passages/" +
+        encodeURIComponent(source.passage_key) + "?version=" + encodeURIComponent(currentReport.catalog_version);
+      excerpt.target = "_blank";
+      excerpt.rel = "noopener noreferrer";
+      figure.append(excerpt);
+    }
     details.append(figure);
   }
   if (Object.keys(item.facts ?? {}).length) {
@@ -272,7 +290,13 @@ function labelFor(key) {
 
 function findingCard(item, heading = "h3") {
   const result = node("article", "", "card");
-  result.append(node(heading, item.title));
+  const label = item.facts?.medication_label;
+  result.append(node(heading, label ? label + " — " + item.title : item.title));
+  const alternatives = item.facts?.missing_by_alternative;
+  if (alternatives?.length) {
+    const groups = alternatives.map(option => (option.missing_labels ?? option.missing_components).join(" + ")).filter(Boolean);
+    result.append(node("p", "Отсутствующие компоненты по допустимым схемам — " + [...new Set(groups)].join(" / "), "notes"));
+  }
   if (item.completed !== null && item.completed !== undefined) {
     result.append(node("p", item.completed ? "Выполнение указано" : "Сведения о выполнении отсутствуют", "notes"));
   }
@@ -299,6 +323,9 @@ function medicationCard(item) {
   const labels = {conforms: "Соответствует", deviates: "Расходится", undetermined: "Оценить нельзя"};
   head.append(node("h3", item.label), node("span", labels[item.verdict], "pill " + item.verdict));
   card.append(head);
+  const regimenLabels = {conforms: "проверенные параметры совпадают", deviates: "есть расхождения",
+    insufficient_data: "требуется уточнение", not_covered: "в рассмотренных тезисах сравнение недоступно"};
+  if (item.regimen_status) card.append(node("p", "Режим — " + regimenLabels[item.regimen_status], "notes"));
   if (item.candidates.length) card.append(node("p", "Варианты для уточнения: " + item.candidates.join(", "), "notes"));
   const body = node("div", "", "med-body");
   body.append(...item.findings.map(entry => findingCard(entry, "h4")));
@@ -340,9 +367,11 @@ function renderReport(value) {
   for (const check of value.checks) checklist.append(findingCard({...check, title: states[check.state] + " · " + check.title}));
   report.replaceChildren(scope, stats,
     reportSection("Назначения", "medications", value.medications, medicationCard, "Назначения отсутствуют во входных данных."),
+    reportSection("Назначения без найденного основания", "unconfirmed", value.unconfirmed_medications ?? []),
     reportSection("Возможные пропуски в терапии", "gaps", value.gaps),
     reportSection("Противоречия между КР", "conflicts", value.conflicts),
     reportSection("Немедикаментозные меры", "lifestyle", value.lifestyle),
+    reportSection("Применимые положения КР", "applicable", value.applicable_recommendations ?? []),
     reportSection("Данные для уточнения", "missing", value.missing_data, findingCard, "Дополнительные сведения по проверенным тезисам не запрошены."),
     checklist);
 }

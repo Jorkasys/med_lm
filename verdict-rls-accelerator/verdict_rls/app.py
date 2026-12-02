@@ -8,12 +8,20 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .catalog import ROOT, Repository, read_catalog
+from .catalog import ROOT, Passage, Repository, Source, read_catalog
 from .engine import analyze
 from .models import Analysis, AnalysisRequest, Input, Key
 from .rls import DmtRequest, adapt
 
 logger = logging.getLogger("uvicorn.error")
+
+
+class EvidencePassage(Input):
+    source_id: str
+    edition: str
+    url: str
+    sha256: str
+    passage: Passage
 
 
 class DmtResponse(Input):
@@ -77,13 +85,25 @@ def create_app(db=None):
     def demo():
         return FileResponse(ROOT / "examples" / "patient.json", media_type="application/json")
 
-    @app.get("/api/v1/sources/{source_id}")
-    def source(source_id: Key, version: Key | None = None):
+    def source_document(source_id, version):
         catalog, _ = get_catalog(version)
         for document in catalog.sources:
             if document.id == source_id:
                 return document
         raise HTTPException(404, "Источник отсутствует в этой версии")
+
+    @app.get("/api/v1/sources/{source_id}/passages/{passage_key}", response_model=EvidencePassage)
+    def evidence_passage(source_id: Key, passage_key: Key, version: Key | None = None):
+        document = source_document(source_id, version)
+        for passage in document.passages:
+            if passage.key == passage_key:
+                return {"source_id": document.id, "edition": document.edition, "url": document.url,
+                        "sha256": document.upstream_sha256, "passage": passage}
+        raise HTTPException(404, "Фрагмент отсутствует в этой версии")
+
+    @app.get("/api/v1/sources/{source_id}", response_model=Source)
+    def source(source_id: Key, version: Key | None = None):
+        return source_document(source_id, version)
 
     @app.post("/api/v1/analyses", response_model=Analysis)
     def analyses(request: AnalysisRequest):

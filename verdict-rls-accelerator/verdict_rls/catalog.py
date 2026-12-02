@@ -8,12 +8,12 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .models import Evidence, Input, Key
+from .models import Context, Evidence, Input, Key
 from .source_text import normalize_space
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = re.compile(r"https://cr\.minzdrav\.gov\.ru/view-cr/\d+_\d+")
-LEAF = {"icd", "age_years", "sex", "diagnosis.stage", "diagnosis.grade"}
+LEAF = {"icd", "age_years", "sex", "diagnosis.stage", "diagnosis.grade", "derived.hba1c_above_target"}
 LEAF_PREFIXES = ("observation.", "context.", "therapy.", "term.")
 
 
@@ -36,8 +36,20 @@ class Condition(Input):
                 raise ValueError(f"Неизвестный путь условия {self.field}")
             if self.value is None or (self.op == "in") != isinstance(self.value, list):
                 raise ValueError("Некорректное значение в условии")
-            if self.op in {"lt", "lte", "gt", "gte"} and type(self.value) not in {int, float}:
-                raise ValueError("Для сравнения нужно числовое значение")
+            observed = self.field.startswith("observation.") or self.field == "derived.hba1c_above_target"
+            numeric = observed or self.field in {"age_years", "context.child_pugh", "context.hba1c_target"}
+            if self.max_age_days is not None and not observed:
+                raise ValueError("Срок актуальности задаётся только для измерения")
+            if self.field.startswith("context.") and self.field[8:] not in Context.model_fields:
+                raise ValueError(f"Неизвестное поле контекста {self.field}")
+            if self.op in {"lt", "lte", "gt", "gte"} and (not numeric or type(self.value) not in {int, float}):
+                raise ValueError("Для сравнения нужны числовое поле и числовое значение")
+            if self.field == "icd" and (
+                self.op not in {"eq", "in"} or
+                not all(isinstance(code, str) and re.fullmatch(r"[A-Z][0-9]{2}(?:\.[0-9A-Z]{1,4})?", code)
+                        for code in (self.value if self.op == "in" else [self.value]))
+            ):
+                raise ValueError("Для условия МКБ-10 укажите код или список кодов")
         return self
 
 
@@ -78,7 +90,7 @@ class Rule(Input):
     id: Key
     source: Key
     title: str
-    kind: Literal["recommend", "consider", "avoid", "regimen", "lifestyle", "target"]
+    kind: Literal["recommend", "consider", "avoid", "regimen", "lifestyle", "target", "strategy"]
     when: Condition
     unless: Condition | None = None
     citations: list[Citation] = Field(min_length=1)
@@ -131,6 +143,7 @@ class Catalog(Input):
     rules: list[Rule]
     products: list[Product]
     groups: dict[Key, list[Key]]
+    component_names: dict[Key, str] = Field(default_factory=dict)
     identifiers: list[IdentifierMapping] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -176,6 +189,7 @@ class Catalog(Input):
                 source_id=source.id, edition=source.edition, title=source.title, url=source.url,
                 section=passages[c.passage].section, locator=passages[c.passage].locator,
                 quote=c.quote, uur=c.uur, udd=c.udd, snapshot_sha256=source.upstream_sha256,
+                passage_key=c.passage,
             )
             for c in rule.citations
         ]
@@ -280,6 +294,8 @@ class Repository:
             "added": sorted(right.keys() - left.keys()),
             "removed": sorted(left.keys() - right.keys()),
             "changed": sorted(key for key in left.keys() & right.keys() if left[key] != right[key]),
-            "dictionary_changed": (before.products, before.groups, before.dictionary_version, before.identifiers) !=
-                                  (after.products, after.groups, after.dictionary_version, after.identifiers),
+            "dictionary_changed": (before.products, before.groups, before.component_names,
+                                   before.dictionary_version, before.identifiers) !=
+                                  (after.products, after.groups, after.component_names,
+                                   after.dictionary_version, after.identifiers),
         }

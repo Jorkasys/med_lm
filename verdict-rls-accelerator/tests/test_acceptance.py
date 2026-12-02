@@ -293,5 +293,158 @@ class Acceptance(unittest.TestCase):
         self.assertIn(URL, self.client.get("/openapi.json").json()["paths"])
 
 
+    def test_31_age_and_baseline_pressure_select_different_recommendations(self):
+        self.patient["context"].update(initiating_antihypertensive=True, frailty=False)
+        self.set_drugs()
+        result = self.run_analysis()
+        self.assertIn("ah.start_adult", rules(result, "applicable_recommendations"))
+        self.assertNotIn("ah.start_older", rules(result, "applicable_recommendations"))
+        self.patient["age_years"] = 80
+        result = self.run_analysis()
+        self.assertNotIn("ah.start_adult", rules(result, "applicable_recommendations"))
+        self.assertNotIn("ah.start_older", rules(result, "applicable_recommendations"))
+        next(row for row in self.patient["observations"] if row["code"] == "sbp")["value"] = 160
+        self.assertIn("ah.start_older", rules(self.run_analysis(), "gaps"))
+
+    def test_32_hba1c_is_compared_to_the_individual_target(self):
+        self.patient["context"]["initiating_glucose_lowering"] = True
+        self.assertIn("dm.metformin_start", rules(self.run_analysis(), "applicable_recommendations"))
+        hba1c = next(row for row in self.patient["observations"] if row["code"] == "hba1c")
+        hba1c["value"] = 8.0
+        result = self.run_analysis()
+        self.assertNotIn("dm.metformin_start", rules(result, "applicable_recommendations"))
+        item = next(f for f in result["applicable_recommendations"] if f["rule_ids"] == ["dm.initial_combination"])
+        self.assertEqual("7", item["facts"]["derived.hba1c_above_target"]["target_percent"])
+        self.patient["context"].pop("hba1c_target")
+        self.assertIn("dm.initial_combination", rules(self.run_analysis(), "missing_data"))
+
+    def test_33_kalemia_changes_the_prescription_and_comorbidity_findings(self):
+        self.patient["diagnoses"].append({"icd10": "N18.3", "stage": "G3b"})
+        self.patient["context"]["raas_contraindications_reviewed_absent"] = True
+        self.assertEqual([], self.run_analysis()["conflicts"])
+        next(row for row in self.patient["observations"] if row["code"] == "potassium")["value"] = 5.5
+        result = self.run_analysis()
+        self.assertIn("restriction", reason(result))
+        rule_pair = {"ah.raas_potassium", "ckd.raas"}
+        conflict = next(f for f in result["conflicts"] if set(f["rule_ids"]) == rule_pair)
+        self.assertEqual({"62_3", "469_3"}, {source["source_id"] for source in conflict["evidence"]})
+        self.assertNotIn("ckd.raas", rules(result, "gaps"))
+
+    def test_34_sex_and_pregnancy_context_are_evaluated(self):
+        self.patient["context"]["pregnant"] = None
+        self.assertIn("dm.metformin", rules(self.run_analysis(), "applicable_recommendations"))
+        self.patient["sex"] = "female"
+        self.assertIn("dm.metformin", rules(self.run_analysis(), "missing_data"))
+        self.patient["context"]["pregnant"] = True
+        result = self.run_analysis()
+        self.assertIn("dm.metformin_maternity", rules(result, "applicable_recommendations"))
+        self.assertNotIn("dm.metformin", rules(result, "applicable_recommendations"))
+
+    def test_35_instrumental_lvef_changes_heart_failure_applicability(self):
+        self.add_hf()
+        row = next(item for item in self.patient["observations"] if item["code"] == "lvef")
+        row["kind"] = "instrumental"
+        result = self.run_analysis()
+        item = next(f for f in result["applicable_recommendations"] if f["rule_ids"] == ["hf.sglt2"])
+        self.assertEqual("instrumental", item["facts"]["observation.lvef"]["kind"])
+        row["value"] = 50
+        self.assertNotIn("hf.sglt2", rules(self.run_analysis(), "applicable_recommendations"))
+
+    def test_36_cadence_can_deviate_even_when_the_daily_amount_matches(self):
+        self.set_drugs(prescription("Дапаглифлозин", dose(5, basis="per_dose", frequency=2), phase="continue"))
+        result = self.run_analysis()
+        medication = result["medications"][0]
+        self.assertEqual("deviates", medication["regimen_status"])
+        f = next(f for f in medication["findings"] if f["code"] == "regimen_deviation")
+        self.assertEqual(["administrations_per_day"], f["facts"]["deviations"])
+        self.assertEqual("10", f["facts"]["daily_mg"])
+        self.assertEqual(2, len(f["evidence"]))
+
+    def test_37_unequal_morning_and_evening_doses_are_summed(self):
+        schedule = {"doses": [
+            {"amount": 500, "unit": "mg", "basis": "per_dose", "administrations_per_day": 1},
+            {"amount": 700, "unit": "mg", "basis": "per_dose", "administrations_per_day": 1},
+        ]}
+        self.set_drugs(prescription("Глюкофаж", schedule))
+        result = self.run_analysis()
+        note = next(f for f in result["medications"][0]["findings"] if f["code"] == "regimen_deviation")
+        self.assertEqual("1200", note["facts"]["daily_mg"])
+        schedule["administrations_per_day"] = 3
+        self.assertEqual("insufficient_data", self.run_analysis()["medications"][0]["regimen_status"])
+
+    def test_38_reports_exact_missing_components_for_each_alternative(self):
+        self.set_drugs(prescription("Амлодипин"))
+        result = self.run_analysis()
+        item = next(f for f in result["gaps"] if f["rule_ids"] == ["ah.start_combo"])
+        schemes = {tuple(row["alternative"]): row["missing_components"]
+                   for row in item["facts"]["missing_by_alternative"]}
+        self.assertEqual(["acei"], schemes[("acei", "dihydropyridine")])
+        self.assertEqual(["arb"], schemes[("arb", "dihydropyridine")])
+
+    def test_39_classifies_no_basis_separately_and_names_the_review_scope(self):
+        result = self.run_analysis()
+        self.assertEqual("not_found", result["medications"][2]["indication_status"])
+        note = result["unconfirmed_medications"][0]
+        self.assertEqual("search_scope", note["evidence_role"])
+        self.assertEqual({"62_3", "290_2"}, set(note["facts"]["reviewed_sections"]))
+        self.set_drugs(prescription("Нераспознанное название"))
+        result = self.run_analysis()
+        self.assertEqual("insufficient_data", result["medications"][0]["indication_status"])
+        self.assertEqual([], result["unconfirmed_medications"])
+
+    def test_40_evidence_is_resolvable_and_clinical_findings_require_it(self):
+        self.patient["medication_list_complete"] = False
+        result = self.run_analysis()
+        conclusions = result["gaps"] + result["conflicts"] + result["lifestyle"] + result["missing_data"]
+        conclusions += result["applicable_recommendations"] + result["unconfirmed_medications"]
+        conclusions += [f for row in result["medications"] for f in row["findings"]]
+        for finding in conclusions:
+            if finding["evidence_role"] == "input_issue":
+                self.assertEqual([], finding["evidence"])
+                continue
+            self.assertTrue(finding["evidence"], finding)
+            for evidence in finding["evidence"]:
+                url = "/api/v1/sources/" + evidence["source_id"] + "/passages/" + evidence["passage_key"]
+                saved = self.client.get(url, params={"version": result["catalog_version"]})
+                self.assertEqual(200, saved.status_code)
+                self.assertIn(evidence["quote"], saved.json()["passage"]["text"])
+                self.assertEqual(evidence["snapshot_sha256"], saved.json()["sha256"])
+
+    def test_41_avoided_double_raas_does_not_forbid_single_raas(self):
+        self.set_drugs(prescription("Валсартан"))
+        self.assertNotIn("restriction", reason(self.run_analysis()))
+        self.set_drugs(prescription("Валсартан"), {**prescription("Лозартан"), "id": "test-rx2"})
+        report = self.run_analysis()
+        self.assertTrue(all("restriction" in reason(report, i) for i in range(2)))
+
+    def test_42_partial_composition_is_visible_in_unconfirmed_list(self):
+        self.set_drugs(prescription("Дапаглифлозин + метформин", dose(500, ingredient="metformin")))
+        result = self.run_analysis()
+        self.assertEqual("partial", result["medications"][0]["indication_status"])
+        self.assertEqual(["dapagliflozin"], result["unconfirmed_medications"][0]["facts"]["uncovered_ingredients"])
+
+    def test_43_regimen_conflict_uses_overlap_and_respects_phase(self):
+        from verdict_rls.catalog import RegimenRule
+        from verdict_rls.engine import regimen_conflict
+
+        catalog = read_catalog(ROOT / "data/catalog.json")
+        left = next(rule for rule in catalog.rules if rule.id == "dm.dapagliflozin_schedule")
+        right = next(rule for rule in catalog.rules if rule.id == "hf.dapa_dose")
+        self.assertEqual([], regimen_conflict(left, right))
+        right = right.model_copy(update={"regimen": RegimenRule(ingredient="dapagliflozin", daily_mg_max=4)})
+        self.assertEqual(["daily_mg"], regimen_conflict(left, right))
+        left = left.model_copy(update={"medication_phase": "start"})
+        right = right.model_copy(update={"medication_phase": "continue"})
+        self.assertEqual([], regimen_conflict(left, right))
+
+
+    def test_44_catalog_rejects_non_numeric_fields_in_numeric_predicates(self):
+        from verdict_rls.catalog import Condition
+
+        for field in ("sex", "diagnosis.stage", "context.pregnant"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                Condition(field=field, op="gte", value=10)
+
+
 if __name__ == "__main__":
     unittest.main()
