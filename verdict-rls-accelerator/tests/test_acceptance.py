@@ -446,5 +446,16 @@ class Acceptance(unittest.TestCase):
                 Condition(field=field, op="gte", value=10)
 
 
+    def test_45_incomplete_therapy_does_not_hide_a_possible_basis_for_a_component(self):
+        self.set_drugs(prescription("Амлодипин"))
+        self.patient["medication_list_complete"] = False
+        result = self.run_analysis()
+        self.assertEqual("insufficient_data", result["medications"][0]["indication_status"])
+        self.assertEqual([], result["unconfirmed_medications"])
+        self.patient["medication_list_complete"] = True
+        result = self.run_analysis()
+        self.assertEqual("not_found", result["medications"][0]["indication_status"])
+
+
 if __name__ == "__main__":
     unittest.main()

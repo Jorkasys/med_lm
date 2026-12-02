@@ -531,11 +531,14 @@ def analyze(patient, catalog, digest):
                                              [f"medications.{row.id}.phase"], {"kind": rule.kind}))
                         continue
                     notes.append(regimen_check(rule, check, group))
-                elif rule.kind in {"recommend", "consider", "avoid"} and any(
-                    satisfied(option, clinical.ingredients, catalog.groups) and
-                    any(expand(token, catalog.groups) & ingredients for token in option)
-                    for option in rule.alternatives
-                ):
+                elif rule.kind in {"recommend", "consider", "avoid"}:
+                    matching_options = [option for option in rule.alternatives
+                                        if any(expand(token, catalog.groups) & ingredients for token in option)]
+                    if not any(satisfied(option, clinical.ingredients, catalog.groups) for option in matching_options):
+                        if rule.kind in {"recommend", "consider"} and not clinical.complete_therapy:
+                            notes.append(finding("medication_condition_unknown", check.title, [check], [row.id],
+                                                 ["medications"], {"kind": rule.kind}))
+                        continue
                     if rule.medication_phase and row.phase is None:
                         notes.append(finding("medication_condition_unknown", check.title, [check], [row.id],
                                              [f"medications.{row.id}.phase"], {"kind": rule.kind}))
