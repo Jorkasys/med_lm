@@ -8,7 +8,13 @@ try {
     $projectPython = $null
     foreach ($candidate in @('.venv/Scripts/python.exe', '.verdict/runtime/Scripts/python.exe')) {
         if (Test-Path -LiteralPath $candidate) {
-            & $candidate -c 'import fastapi, pydantic, uvicorn' 2>$null
+            try {
+                & $candidate -c 'import fastapi, pydantic, uvicorn' 2>$null
+            }
+            catch {
+                # Windows PowerShell can raise on redirected stderr from a failed probe.
+                continue
+            }
             if ($LASTEXITCODE -eq 0) {
                 $projectPython = $candidate
                 break
@@ -16,7 +22,7 @@ try {
         }
     }
     if ($null -eq $projectPython) {
-        throw 'Подготовьте Python 3.12 и установите зависимости по README.md.'
+        throw 'Install Python 3.12 and the dependencies listed in README.md.'
     }
     & $projectPython -m uvicorn verdict_rls.app:app --host 127.0.0.1 --port $Port
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
