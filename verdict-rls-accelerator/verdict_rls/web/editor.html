@@ -1,0 +1,69 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВЕРДИКТ | Подготовка правил</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/therapy.css">
+  <script type="module" src="/static/editor.js"></script>
+</head>
+<body>
+  <main class="editor-workspace">
+    <header class="intro"><div>
+      <a href="/">Проверка назначений</a>
+      <h1>Подготовка правил</h1>
+      <p>Откройте сохранённую редакцию КР, соберите черновик и проверьте его на учебных случаях.</p>
+    </div></header>
+    <p id="editor-status" role="status"></p>
+    <section class="panel">
+      <h2>Фрагмент КР</h2>
+      <div class="therapy-search">
+        <label>Локальный ключ<input id="access-key" type="password" autocomplete="off"></label>
+        <label>Редакция КР<input id="source-revision" placeholder="Например, 290_2"></label>
+        <button id="open-source" type="button" class="primary">Открыть редакцию</button>
+      </div>
+      <p id="source-context" class="notes"></p>
+      <div class="therapy-search">
+        <label>Раздел<select id="source-section" disabled></select></label>
+        <label>Абзац, строка или сноска<input id="source-locator" placeholder="Например, таблица 11, примечание"></label>
+      </div>
+      <pre class="editor-preview" id="source-preview"></pre>
+      <label>Цитата из текста<textarea id="source-quote" rows="3"></textarea></label>
+      <div class="editor-buttons">
+        <button id="add-fragment" type="button">Добавить цитату</button>
+        <button id="draft-sample" type="button">Загрузить учебный черновик</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Правило и учебные случаи</h2>
+      <label>JSON черновика<textarea id="draft-json" rows="13" spellcheck="false"></textarea></label>
+      <div class="editor-buttons">
+        <button id="trial-run" type="button" class="primary">Проверить черновик</button>
+        <button id="export-draft" type="button">Скачать черновик</button>
+      </div>
+      <div class="therapy-search">
+        <label>Редакция для сравнения<input id="compare-id" placeholder="ID новой редакции"></label>
+        <button id="compare-draft" type="button">Сверить редакции</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Результаты проверки</h2>
+      <div id="draft-results"></div>
+      <details class="editor-group">
+        <summary>Подготовить черновик с локальной моделью</summary>
+        <label>Имя модели Оллама<input id="model-name"></label>
+        <div class="editor-buttons"><button id="model-draft" type="button">Предложить формулировку по цитате</button></div>
+        <pre class="editor-preview" id="model-result"></pre>
+      </details>
+      <details class="editor-group">
+        <summary>Исследовательские кандидаты графа</summary>
+        <p class="notes">Предположения для поиска источников по общим соседям в графе.</p>
+        <div class="editor-buttons"><button id="load-candidates" type="button">Показать кандидатов</button></div>
+        <ul id="candidate-list"></ul>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

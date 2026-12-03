@@ -1,0 +1,304 @@
+{
+  "revision": "290_2",
+  "source_sha256": "4c3764930658b19d97fd48186a99f9d18e36d25488ae95ca15b6513afffe9b1d",
+  "fragments": [
+    {
+      "section": "doc_3",
+      "locator": "Таблица 11, строка «Бигуаниды», графа «Примечания»",
+      "quote": "при рСКФ 30-44 мл/мин/1,73 м2 максимальная суточная доза не должна превышать 1000 мг"
+    }
+  ],
+  "rule": {
+    "id": "dm.metformin_dose",
+    "title": "Предел суточной дозы метформина при сниженной рСКФ",
+    "kind": "regimen",
+    "when": {
+      "all": [
+        {
+          "field": "age_years",
+          "value": 18,
+          "op": "gte"
+        },
+        {
+          "field": "observation.egfr",
+          "value": 30,
+          "op": "gte"
+        },
+        {
+          "field": "observation.egfr",
+          "value": 45,
+          "op": "lt"
+        }
+      ]
+    },
+    "regimen": {
+      "ingredient": "metformin",
+      "daily_mg_max": 1000
+    }
+  },
+  "trials": [
+    {
+      "name": "рСКФ 42 и доза 1700",
+      "kind": "applies",
+      "state": "applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 850,
+                  "unit": "mg",
+                  "basis": "per_dose"
+                }
+              ],
+              "administrations_per_day": 2
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 42,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      },
+      "finding": "regimen_deviation"
+    },
+    {
+      "name": "рСКФ 45",
+      "kind": "outside",
+      "state": "not_applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 1000,
+                  "unit": "mg",
+                  "basis": "per_day"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 45,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Отсутствует рСКФ",
+      "kind": "missing",
+      "state": "insufficient_data",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 1000,
+                  "unit": "mg",
+                  "basis": "per_day"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Предел дозы и рСКФ 30",
+      "kind": "boundary",
+      "state": "applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 1000,
+                  "unit": "mg",
+                  "basis": "per_day"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 30,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      },
+      "finding": "regimen_conforms"
+    },
+    {
+      "name": "рСКФ 29,9",
+      "kind": "outside",
+      "state": "not_applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 1000,
+                  "unit": "mg",
+                  "basis": "per_day"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 29.9,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "рСКФ 44,9 в текущей технической трактовке",
+      "kind": "boundary",
+      "state": "applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 1001,
+                  "unit": "mg",
+                  "basis": "per_day"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 44.9,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      },
+      "finding": "regimen_deviation"
+    },
+    {
+      "name": "Нет кратности",
+      "kind": "boundary",
+      "state": "applicable",
+      "patient": {
+        "age_years": 68,
+        "diagnoses": [
+          {
+            "icd10": "E11.9"
+          }
+        ],
+        "diagnoses_complete": true,
+        "medications": [
+          {
+            "id": "test",
+            "name": "Метформин",
+            "regimen": {
+              "doses": [
+                {
+                  "amount": 850,
+                  "unit": "mg",
+                  "basis": "per_dose"
+                }
+              ],
+              "administrations_per_day": null
+            },
+            "formulation": "immediate"
+          }
+        ],
+        "observations": [
+          {
+            "code": "egfr",
+            "value": 42,
+            "unit": "mL/min/1.73m2"
+          }
+        ]
+      },
+      "finding": "regimen_unknown"
+    }
+  ]
+}

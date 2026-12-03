@@ -57,9 +57,18 @@ class RegimenRule(Input):
     ingredient: Key
     daily_mg_max: float | None = Field(default=None, gt=0)
     daily_mg_min: float | None = Field(default=None, gt=0)
+    single_mg_min: float | None = Field(default=None, gt=0)
+    single_mg_max: float | None = Field(default=None, gt=0)
     administrations_per_day: float | None = Field(default=None, gt=0)
     route: Key | None = None
     duration_days: float | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def proper_ranges(self):
+        for lower, upper in ((self.daily_mg_min, self.daily_mg_max), (self.single_mg_min, self.single_mg_max)):
+            if lower is not None and upper is not None and lower > upper:
+                raise ValueError("Нижняя граница дозы превышает верхнюю")
+        return self
 
 
 class Passage(Input):
@@ -219,7 +228,14 @@ def read_catalog(path):
 
 
 def canonical(catalog):
-    return json.dumps(catalog.model_dump(mode="json"), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    payload = catalog.model_dump(mode="json")
+    # Keep the canonical bytes of snapshots shipped before per-administration bounds existed.
+    for rule in payload["rules"]:
+        if regimen := rule.get("regimen"):
+            for key in ("single_mg_min", "single_mg_max"):
+                if regimen[key] is None:
+                    regimen.pop(key)
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 class Repository:
@@ -235,9 +251,10 @@ class Repository:
             conn.execute("CREATE TABLE IF NOT EXISTS versions (id TEXT PRIMARY KEY, digest TEXT NOT NULL, payload TEXT NOT NULL)")
             conn.execute("CREATE TABLE IF NOT EXISTS active_catalog (slot INTEGER PRIMARY KEY CHECK(slot = 1), version TEXT NOT NULL REFERENCES versions(id))")
             conn.execute("CREATE TABLE IF NOT EXISTS graph (version TEXT, src TEXT, relation TEXT, dst TEXT, PRIMARY KEY(version, src, relation, dst))")
+            conn.execute("CREATE TABLE IF NOT EXISTS rule_reviews (version TEXT, rule_id TEXT, attestation TEXT, PRIMARY KEY(version, rule_id))")
         self.install(seed, initialize=True)
 
-    def install(self, catalog, initialize=False):
+    def install(self, catalog, initialize=False, *, review=None):
         catalog = Catalog.model_validate(catalog.model_dump(mode="json"))
         payload = canonical(catalog)
         digest = sha256(payload.encode()).hexdigest()
@@ -260,6 +277,14 @@ class Repository:
             if not existing:
                 conn.execute("INSERT INTO versions VALUES (?, ?, ?)", (catalog.version, digest, payload))
             conn.executemany("INSERT OR IGNORE INTO graph VALUES (?, ?, ?, ?)", sorted(edges))
+            if review:
+                attestation = json.dumps(review, ensure_ascii=False, sort_keys=True)
+                registered = conn.execute("SELECT attestation FROM rule_reviews WHERE version=? AND rule_id=?",
+                                          (catalog.version, review["rule_id"])).fetchone()
+                if registered and registered[0] != attestation:
+                    raise ValueError("Для правила в этой версии уже записано другое подтверждение")
+                conn.execute("INSERT OR IGNORE INTO rule_reviews VALUES (?, ?, ?)",
+                             (catalog.version, review["rule_id"], attestation))
             if initialize:
                 conn.execute("INSERT OR IGNORE INTO active_catalog VALUES (1, ?)", (catalog.version,))
         return digest

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#172439">
   <title>ВЕРДИКТ | Проверка назначений</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/therapy.css">
   <script type="module" src="/static/app.js"></script>
 </head>
 <body data-view="home">
@@ -56,6 +57,7 @@
           <div class="welcome-actions">
             <button type="button" class="primary" id="new-case">Новый случай</button>
             <button type="button" id="demo">Посмотреть пример</button>
+            <button type="button" id="demo-therapy">Пример с взаимодействиями</button>
           </div>
           <p id="welcome-message" class="notes" role="status" hidden></p>
         </div>
@@ -90,7 +92,10 @@
       <section class="results" id="results" aria-labelledby="results-title" aria-busy="false" tabindex="-1" hidden>
         <header class="panel-top result-header">
           <div><h2 id="results-title">Результат анализа</h2><p id="report-status" role="status"></p></div>
-          <button id="export" type="button" disabled>Скачать JSON</button>
+          <div class="therapy-export">
+            <button id="export-therapy" type="button" disabled>Скачать расширенный JSON</button>
+            <button id="export" type="button" disabled>Скачать JSON</button>
+          </div>
         </header>
         <nav class="report-nav" id="report-nav" aria-label="Разделы отчёта" hidden>
           <a href="#medications">Назначения</a><a href="#sources">Источники КР</a>

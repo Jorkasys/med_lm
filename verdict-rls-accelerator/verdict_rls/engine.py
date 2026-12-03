@@ -44,6 +44,7 @@ class Resolution:
     label: str
     ingredients: tuple = ()
     candidates: list = field(default_factory=list)
+    product_id: str | None = None
 
 
 class Resolver:
@@ -70,7 +71,7 @@ class Resolver:
                 candidates = [item for item in candidates if getattr(item, key) == value or item.id in mapped]
         if len(candidates) == 1:
             product = candidates[0]
-            return Resolution("resolved", product.label, tuple(product.ingredients))
+            return Resolution("resolved", product.label, tuple(product.ingredients), product_id=product.id)
         if candidates:
             return Resolution("ambiguous", label, candidates=sorted({item.label for item in candidates}))
         if not codes and not primary:
@@ -286,6 +287,29 @@ def explicit_frequency(doses):
     return None
 
 
+def daily_dose(doses, reported_frequency):
+    schedule_frequency = explicit_frequency(doses)
+    if (reported_frequency is not None and schedule_frequency is not None
+            and reported_frequency != schedule_frequency):
+        return None, "administrations_per_day"
+    if not doses or any(unit_key(dose.unit) not in MASS for dose in doses):
+        return None, "doses"
+    if len(doses) > 1 and schedule_frequency is None:
+        return None, "doses"
+    total = Decimal(0)
+    for dose in doses:
+        frequency = (dose.administrations_per_day or reported_frequency) if dose.basis == "per_dose" else 1
+        if frequency is None:
+            return None, "administrations_per_day"
+        total += dose.amount * MASS[unit_key(dose.unit)] * frequency
+    return total, None
+
+
+def outside_range(value, minimum, maximum):
+    return ((minimum is not None and value < Decimal(str(minimum))) or
+            (maximum is not None and value > Decimal(str(maximum))))
+
+
 def regimen_check(rule, check, rows):
     specification = rule.regimen
     findings = []
@@ -306,21 +330,22 @@ def regimen_check(rule, check, rows):
         if conflicting_frequency:
             missing.add(field_prefix + ".administrations_per_day")
             dose_incomplete = dose_incomplete or check_daily
-        if check_daily and not conflicting_frequency:
-            if not doses or any(unit_key(dose.unit) not in MASS for dose in doses):
-                missing.add(field_prefix + ".doses")
-                dose_incomplete = True
-            elif len(doses) > 1 and schedule_frequency is None:
-                missing.add(field_prefix + ".doses")
+        if check_daily:
+            amount, needed = daily_dose(doses, reported_frequency)
+            if needed:
+                missing.add(field_prefix + "." + needed)
                 dose_incomplete = True
             else:
-                for dose in doses:
-                    frequency = (dose.administrations_per_day or reported_frequency) if dose.basis == "per_dose" else 1
-                    if frequency is None:
-                        missing.add(field_prefix + ".administrations_per_day")
-                        dose_incomplete = True
-                        break
-                    total += dose.amount * MASS[unit_key(dose.unit)] * frequency
+                total += amount
+        if specification.single_mg_min is not None or specification.single_mg_max is not None:
+            single = [dose.amount * MASS[unit_key(dose.unit)] for dose in doses
+                      if dose.basis == "per_dose" and unit_key(dose.unit) in MASS]
+            if not single or len(single) != len(doses):
+                missing.add(field_prefix + ".doses")
+            if single:
+                observed[f"{row.id}.single_mg"] = [str(amount) for amount in single]
+                if any(outside_range(amount, specification.single_mg_min, specification.single_mg_max) for amount in single):
+                    findings.append("single_mg")
         for field_name in ("administrations_per_day", "route", "duration_days"):
             expected = getattr(specification, field_name)
             if expected is None:
@@ -336,8 +361,7 @@ def regimen_check(rule, check, rows):
                     findings.append(field_name)
     if check_daily and not dose_incomplete:
         observed["daily_mg"] = str(total)
-        if ((specification.daily_mg_max is not None and total > Decimal(str(specification.daily_mg_max))) or
-                (specification.daily_mg_min is not None and total < Decimal(str(specification.daily_mg_min)))):
+        if outside_range(total, specification.daily_mg_min, specification.daily_mg_max):
             findings.append("daily_mg")
     ids = [row.id for row, _ in rows]
     if findings:
@@ -423,14 +447,15 @@ def conflicts_for(active, checks, groups, rows, resolutions):
     return result
 
 
-def analyze(patient, catalog, digest):
+def analyze(patient, catalog, digest, *, resolutions=None):
     source_by_id = {source.id: source for source in catalog.sources}
     diagnoses = sorted({row.icd10 for row in patient.diagnoses or []})
     unsupported = [code for code in diagnoses if not any(includes(code, supported)
                    for source in catalog.sources for supported in source.diagnoses)]
-    resolver = Resolver(catalog)
     rows = patient.medications or []
-    resolutions = {row.id: resolver.resolve(row) for row in rows}
+    if resolutions is None:
+        resolver = Resolver(catalog)
+        resolutions = {row.id: resolver.resolve(row) for row in rows}
     clinical = ClinicalContext(patient, resolutions)
     matched = {source.id for source in catalog.sources if any(
         includes(code, supported) for code in diagnoses for supported in source.diagnoses)}

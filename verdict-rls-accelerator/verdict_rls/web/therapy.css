@@ -1,0 +1,34 @@
+
+.therapy-section h4 { margin: .25rem 0 }
+.therapy-detail { margin-top: .5rem; padding: .55rem .65rem; background: var(--canvas); border: 1px solid var(--line); border-radius: .4rem }
+.therapy-detail button { white-space: normal; text-align: left }
+.therapy-list, .therapy-network { padding-left: 1.15rem }
+.therapy-network li { padding-block: .35rem; border-bottom: 1px solid var(--line) }
+.therapy-network span { display: block; color: var(--muted); font-size: .88rem }
+.therapy-edges { display: flex; flex-wrap: wrap; gap: .3rem .6rem }
+.therapy-edges button { white-space: normal; text-align: left }
+.therapy-edges button[aria-pressed=true] { border-color: var(--blue); background: var(--blue-soft, var(--canvas)) }
+.therapy-options summary { white-space: normal }
+.therapy-search { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .65rem; align-items: end }
+.editor-workspace { display: grid; gap: .85rem }
+.editor-workspace .panel { padding: clamp(1rem, 3vw, 1.5rem) }
+.editor-workspace label { display: grid; gap: .3rem; font-weight: 650; color: var(--ink) }
+.editor-workspace :is(input,textarea,select) { border-color: var(--muted); min-width: 0 }
+.editor-workspace textarea { width: 100%; resize: vertical }
+.editor-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 23rem; overflow: auto; margin-block: .6rem }
+.editor-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .65rem }
+
+.therapy-export { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end }
+.therapy-export button { white-space: normal }
+@media (max-width: 720px) { .result-header { flex-wrap: wrap; align-items: flex-start } .therapy-export { justify-content: flex-start } }
+
+.therapy-visual { display: block; width: min(100%, 48rem); height: auto; margin: .55rem 0 }
+.therapy-node rect { fill: var(--paper); stroke: var(--line) }
+.therapy-node text, .therapy-graph-label { fill: var(--ink); font-size: 15px }
+.therapy-graph-label { font-weight: 650 }
+.therapy-component-line { fill: none; stroke: var(--muted); stroke-width: 1.4px }
+.therapy-interaction-line { fill: none; stroke: var(--blue); stroke-width: 2px }
+.therapy-arrow { fill: var(--blue) }
+@media (max-width: 560px) { .therapy-visual { display: none } }
+.therapy-interaction-line { cursor: pointer }
+.therapy-interaction-line:hover { stroke-width: 4px }

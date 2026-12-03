@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
+from ipaddress import ip_address
 import logging
 import os
+from secrets import compare_digest
 from typing import Annotated, Literal
+from urllib.error import URLError
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +18,8 @@ from .models import Analysis, AnalysisRequest, Input, Key
 from .reference import Reference
 from .reference_html import render_document
 from .rls import DmtRequest, adapt
+from .therapy import ExtendedReport, ExtendedRequest, extended_analysis, select_therapy, suggestions
+from .workbench import Draft, ModelDraftRequest, compare_revision, graph_candidates, model_draft, preview, source_info
 
 logger = logging.getLogger("uvicorn.error")
 Revision = Annotated[str, Path(pattern=r"^\d+_\d+$", max_length=32)]
@@ -92,6 +97,89 @@ def create_app(db=None, reference_db=None):
     def home():
         return FileResponse(web / "index.html")
 
+    def therapy_snapshot(catalog, digest, version=None):
+        try:
+            return select_therapy(catalog, digest, version)
+        except KeyError:
+            raise HTTPException(404, "Версия графа отсутствует") from None
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+
+    @app.post("/api/v1/analyses/extended", response_model=ExtendedReport)
+    def expanded(request: ExtendedRequest):
+        catalog, digest = get_catalog(request.catalog_version)
+        graph, graph_digest = therapy_snapshot(catalog, digest, request.therapy_version)
+        return extended_analysis(request.patient, catalog, digest, graph, graph_digest)
+
+    @app.get("/api/v1/therapy/options")
+    def therapy_options(query: Annotated[str, Query(max_length=160)], version: Key | None = None):
+        catalog, digest = get_catalog(version)
+        graph, _ = therapy_snapshot(catalog, digest)
+        products = [*catalog.products, *(graph.products if graph else [])]
+        return {"medications": suggestions(query, products) if query.strip() else
+                sorted({item.label for item in products})}
+
+    def editor_access(request, token=None):
+        key = os.getenv("VERDICT_EDITOR_KEY")
+        try:
+            local_client = request.client is not None and ip_address(request.client.host).is_loopback
+        except ValueError:
+            local_client = False
+        if not key or not local_client:
+            raise HTTPException(404, "Редактор не включён на этом адресе")
+        if token is not None and not compare_digest(key.encode(), token.encode()):
+            raise HTTPException(403, "Введите локальный ключ редактора")
+
+    @app.get("/editor", include_in_schema=False)
+    def editor(request: Request):
+        editor_access(request)
+        return FileResponse(web / "editor.html")
+
+    @app.get("/api/v1/editor/source/{revision}")
+    def editor_source(revision: Revision, request: Request, section: Key | None = None,
+                      x_editor_key: str = Header(default="", max_length=512)):
+        editor_access(request, x_editor_key)
+        try:
+            return source_info(reference, revision, section)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @app.post("/api/v1/editor/preview")
+    def editor_preview(draft: Draft, request: Request, x_editor_key: str = Header(default="", max_length=512)):
+        editor_access(request, x_editor_key)
+        catalog, _ = get_catalog(draft.catalog_version)
+        try:
+            result, _ = preview(reference, catalog, draft)
+            return result
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @app.post("/api/v1/editor/compare/{revision}")
+    def editor_compare(revision: Revision, draft: Draft, request: Request,
+                       x_editor_key: str = Header(default="", max_length=512)):
+        editor_access(request, x_editor_key)
+        try:
+            return compare_revision(reference, draft, revision)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @app.post("/api/v1/editor/model-draft")
+    def editor_model(body: ModelDraftRequest, request: Request, x_editor_key: str = Header(default="", max_length=512)):
+        editor_access(request, x_editor_key)
+        try:
+            return model_draft(reference, body)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except (URLError, TimeoutError):
+            raise HTTPException(503, "Локальная модель Оллама недоступна") from None
+
+    @app.get("/api/v1/editor/candidates")
+    def editor_candidates(request: Request, x_editor_key: str = Header(default="", max_length=512)):
+        editor_access(request, x_editor_key)
+        catalog, digest = get_catalog()
+        bundle, _ = therapy_snapshot(catalog, digest)
+        return {"candidates": graph_candidates(catalog, bundle)}
+
     @app.get("/guidelines", include_in_schema=False)
     def guidelines():
         return FileResponse(web / "guidelines.html")
@@ -166,6 +254,14 @@ def create_app(db=None, reference_db=None):
     @app.get("/api/v1/demo")
     def demo():
         return FileResponse(ROOT / "examples" / "patient.json", media_type="application/json")
+
+    @app.get("/api/v1/demo/therapy")
+    def demo_therapy():
+        return FileResponse(ROOT / "examples" / "therapy.json", media_type="application/json")
+
+    @app.get("/api/v1/demo/draft")
+    def demo_draft():
+        return FileResponse(ROOT / "examples" / "rule-draft.json", media_type="application/json")
 
     def source_document(source_id, version):
         catalog, _ = get_catalog(version)

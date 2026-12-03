@@ -1,3 +1,5 @@
+import {renderTherapy} from "./therapy.js";
+
 const byId = id => document.getElementById(id);
 const form = byId("form");
 const json = byId("json");
@@ -49,6 +51,9 @@ const complexDoses = new WeakSet();
 const draftRows = new WeakSet();
 let request = {patient: {}};
 let currentReport;
+let currentTherapy;
+let baselineScenario;
+let searchMedicationTimer;
 let medicationOptions = [];
 let optionsOperation = 0;
 let editRevision = 0;
@@ -117,6 +122,7 @@ function reportState(state) {
   };
   report.hidden = state !== "ready";
   byId("export").disabled = state !== "ready";
+  byId("export-therapy").disabled = state !== "ready" || !currentTherapy;
   byId("report-nav").hidden = state !== "ready";
   byId("report-placeholder").hidden = state === "ready";
   if (state !== "ready") {
@@ -300,7 +306,33 @@ function doseFields(dose, attach, first) {
 
 function medicationFields(item) {
   const name = field(item, "name", "Название препарата", {placeholder:"Как в назначении"});
-  name.querySelector("input").setAttribute("list", "medication-options");
+  const input = name.querySelector("input");
+  input.setAttribute("list", "medication-options");
+  input.addEventListener("input", () => {
+    clearTimeout(searchMedicationTimer);
+    const query = input.value.trim();
+    if (query.length < 2) {
+      writeOptions();
+      return;
+    }
+    searchMedicationTimer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({query});
+        if (request.catalog_version) params.set("version", request.catalog_version);
+        const response = await fetch("/api/v1/therapy/options?" + params);
+        if (!response.ok || input !== document.activeElement || input.value.trim() !== query) return;
+        const data = await response.json();
+        if (input !== document.activeElement || input.value.trim() !== query) return;
+        byId("medication-options").replaceChildren(...data.medications.map(label => {
+          const option = node("option");
+          option.value = label;
+          return option;
+        }));
+      } catch {
+        // The local dictionary remains available on input.
+      }
+    }, 140);
+  });
   const existing = item.regimen;
   let regimen = existing ?? pendingRegimens.get(item);
   if (!regimen) {
@@ -687,6 +719,7 @@ function useData(value, label) {
   if (patient.medication_list_complete === true && patient.medications?.length === 0) noMedications.add(patient);
   request = normalized;
   currentReport = undefined;
+  currentTherapy = undefined;
   reportRevision = -1;
   editRevision += 1;
   operation += 1;
@@ -877,6 +910,9 @@ function renderReport(value) {
   report.replaceChildren(overview,
     reportSection("Назначения", "medications", medications, medicationCard, "Назначения отсутствуют во входных данных."),
     reportSection("Данные для уточнения", "missing", value.missing_data, findingCard, "Дополнительные сведения по проверенным тезисам не запрошены."),
+    ...(currentTherapy ? [renderTherapy(currentTherapy, {
+      node, button, evidenceControls, jumpToMissing, scenario: openScenario, original: baselineScenario?.report, restore: restoreScenario,
+    })] : []),
     reportSection("Противоречия между КР", "conflicts", value.conflicts),
     reportSection("Возможные пропуски в терапии", "gaps", value.gaps),
     reportSection("Назначения без найденного основания", "unconfirmed", value.unconfirmed_medications ?? []),
@@ -998,7 +1034,7 @@ async function submit() {
   setView("report", true);
   reportState("loading");
   try {
-    const response = await fetch("/api/v1/analyses", {
+    const response = await fetch("/api/v1/analyses/extended", {
       method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(submitted),
     });
     const data = await response.json();
@@ -1013,9 +1049,10 @@ async function submit() {
       showError(response.status === 404 ? "Выбранная версия базы недоступна." :
         "Сервис не завершил проверку. Введённые данные сохранены. Повторите проверку.");
     } else {
-      currentReport = data;
+      currentTherapy = data;
+      currentReport = data.analysis;
       reportRevision = revision;
-      renderReport(data);
+      renderReport(currentReport);
       reportState("ready");
       setView("report", true);
     }
@@ -1039,6 +1076,7 @@ function closeUtilities() {
 }
 
 function startCase(value = {patient:{}}, name = "Новый случай") {
+  baselineScenario = undefined;
   byId("welcome-message").hidden = true;
   closeUtilities();
   useData(value, name);
@@ -1063,36 +1101,70 @@ function parseCase(text) {
   }
 }
 
-function download() {
-  if (!currentReport || reportRevision !== editRevision) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(currentReport, null, 2)], {type:"application/json"}));
+function download(value, filename) {
+  if (!value || reportRevision !== editRevision) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], {type:"application/json"}));
   const link = node("a");
   link.href = url;
-  link.download = "verdict-report.json";
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function openScenario(id, option, exact) {
+  const snapshot = prepared();
+  const copy = structuredClone(snapshot);
+  const position = copy.patient.medications?.findIndex(row => row.id === id);
+  if (position === undefined || position < 0 || !currentTherapy) return;
+  baselineScenario ??= {input:snapshot, report:currentTherapy, label:byId("case-badge").textContent};
+  const old = copy.patient.medications[position];
+  const replacement = {id, name:option.label};
+  if (exact) {
+    if (old.regimen) replacement.regimen = old.regimen;
+    if (old.phase) replacement.phase = old.phase;
+  }
+  copy.patient.medications[position] = replacement;
+  if (currentTherapy.therapy_version) copy.therapy_version = currentTherapy.therapy_version;
+  useData(copy, "Вариант схемы");
+  goToStep(exact ? 3 : 1, true);
+}
+
+function restoreScenario() {
+  const saved = baselineScenario;
+  if (!saved) return;
+  baselineScenario = undefined;
+  useData(saved.input, saved.label);
+  currentTherapy = saved.report;
+  currentReport = saved.report.analysis;
+  reportRevision = editRevision;
+  renderReport(currentReport);
+  reportState("ready");
+  setView("report", true);
+}
+
 byId("new-case").addEventListener("click", () => startCase());
 byId("restart").addEventListener("click", () => startCase());
-byId("demo").addEventListener("click", async event => {
+async function openDemo(event) {
   const control = event.currentTarget;
   const call = ++operation;
   const notice = byId("welcome-message");
+  const therapy = control.id === "demo-therapy";
   control.disabled = true;
   notice.hidden = false;
   notice.textContent = "Загружается пример…";
   try {
-    const response = await fetch("/api/v1/demo");
+    const response = await fetch("/api/v1/demo" + (therapy ? "/therapy" : ""));
     if (!response.ok) throw new Error();
     const example = await response.json();
-    if (call === operation) startCase(example, "Учебный пример");
+    if (call === operation) startCase(example, therapy ? "Учебный пример с взаимодействиями" : "Учебный пример");
   } catch {
     if (call === operation) notice.textContent = "Не удалось открыть пример. Попробуйте ещё раз.";
   } finally {
     control.disabled = false;
   }
-});
+}
+byId("demo").addEventListener("click", openDemo);
+byId("demo-therapy").addEventListener("click", openDemo);
 
 for (const link of document.querySelectorAll("a[data-view]")) {
   link.addEventListener("click", event => {
@@ -1163,5 +1235,6 @@ byId("json-apply").addEventListener("click", () => {
   }
 });
 byId("report-nav").querySelector('a[href="#sources"]').addEventListener("click", () => { byId("sources").open = true; });
-byId("export").addEventListener("click", download);
+byId("export").addEventListener("click", () => download(currentReport, "verdict-report.json"));
+byId("export-therapy").addEventListener("click", () => download(currentTherapy, "verdict-therapy-report.json"));
 reportState("empty");

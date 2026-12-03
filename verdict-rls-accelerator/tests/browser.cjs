@@ -12,14 +12,15 @@ async function next(page) {
   await page.getByRole("button",{name:"Далее",exact:true}).click();
 }
 async function submit(page, text = "Проверить назначения") {
-  const request = page.waitForRequest(req => req.method()==="POST" && req.url().endsWith("/api/v1/analyses"));
-  const response = page.waitForResponse(res => res.request().method()==="POST" && res.url().endsWith("/api/v1/analyses"));
+  const request = page.waitForRequest(req => req.method()==="POST" && req.url().endsWith("/api/v1/analyses/extended"));
+  const response = page.waitForResponse(res => res.request().method()==="POST" && res.url().endsWith("/api/v1/analyses/extended"));
   await page.getByRole("button",{name:text,exact:true}).click();
   const raw = await response;
   assert.equal(raw.status(), 200, await raw.text());
   await page.getByRole("button", {name:"Скачать JSON"}).waitFor();
   await page.waitForFunction(() => !document.getElementById("export").disabled);
-  return {input:(await request).postDataJSON(), output:await raw.json()};
+  const fullReport = await raw.json();
+  return {input:(await request).postDataJSON(), output:fullReport.analysis, fullReport};
 }
 async function example(page, fixture) {
   await open(page);
@@ -126,7 +127,7 @@ async function failureAndEmpty(page) {
   await next(page);
   await next(page);
   let unblock;
-  await page.route("**/api/v1/analyses", async route => {
+  await page.route("**/api/v1/analyses/extended", async route => {
     await new Promise(resolve=>{unblock=resolve;});
     await route.abort();
   });
@@ -136,7 +137,7 @@ async function failureAndEmpty(page) {
   while (!unblock) await new Promise(resolve=>setTimeout(resolve,10));
   unblock();
   await page.getByText("Не удалось получить ответ от сервиса.",{exact:false}).waitFor();
-  await page.unroute("**/api/v1/analyses");
+  await page.unroute("**/api/v1/analyses/extended");
   const check = await submit(page);
   assert.deepEqual(check.input.patient.medications,[]);
   assert.equal(check.input.patient.medication_list_complete,true);
@@ -148,6 +149,29 @@ async function failureAndEmpty(page) {
   const unknown = await submit(page,"Пересчитать");
   assert.ok(!("medications" in unknown.input.patient));
   assert.equal(unknown.input.patient.medication_list_complete,false);
+}
+
+async function therapyScenario(page) {
+  await open(page);
+  await page.getByRole("button",{name:"Пример с взаимодействиями",exact:true}).click();
+  await page.locator("#step-list").getByRole("button",{name:/Проверка данных/}).click();
+  const first = await submit(page);
+  assert.ok(first.fullReport.interactions.some(item=>item.state==="supported"));
+  await page.getByRole("heading",{name:"Взаимодействия и дублирование"}).waitFor();
+  await page.getByText("Показать граф назначений",{exact:true}).click();
+  await page.locator(".therapy-edges button").first().click();
+  assert.ok(await page.locator(".therapy-graph .therapy-pair summary").first().isVisible());
+  await page.getByText("Варианты для «Сиофор 500»",{exact:true}).click();
+  const options = page.locator(".therapy-options").filter({hasText:"Варианты для «Сиофор 500»"});
+  await options.getByRole("button",{name:"Проверить вариант схемы"}).first().click();
+  const alternative = await submit(page);
+  assert.ok(alternative.input.patient.medications.some(item=>item.name==="Глюкофаж 500"));
+  await page.getByRole("heading",{name:"Сравнение с исходной схемой"}).waitFor();
+  const exported = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Скачать расширенный JSON"}).click();
+  assert.deepEqual(JSON.parse(await fs.readFile(await (await exported).path(),"utf8")),alternative.fullReport);
+  await page.getByRole("button",{name:"Вернуть исходную схему"}).click();
+  await page.getByText("Сиофор 500",{exact:true}).first().waitFor();
 }
 
 async function main() {
@@ -175,11 +199,13 @@ async function main() {
     await fromDocuments(page);
     await clarify(page,fixture);
     await failureAndEmpty(page);
+    await therapyScenario(page);
     const mobile = await browser.newContext({...devices["iPhone 13"],acceptDownloads:true});
     const phone = await mobile.newPage();
     const phoneReport = await example(phone,fixture);
     assert.deepEqual(phoneReport.output,desktop.output);
     await fromDocuments(phone);
+    await therapyScenario(phone);
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:800});
       await open(page);

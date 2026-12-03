@@ -1,0 +1,41 @@
+
+{
+  "patient": {
+    "case_id": "demo-therapy",
+    "age_years": 68,
+    "sex": "male",
+    "diagnoses": [
+      {"icd10": "I10", "stage": "2", "grade": "2"},
+      {"icd10": "E11.9"},
+      {"icd10": "N18.3", "stage": "G3b"},
+      {"icd10": "I50.9"}
+    ],
+    "diagnoses_complete": true,
+    "context": {
+      "pregnant": false,
+      "breastfeeding": false,
+      "metformin_tolerated": true,
+      "metformin_contraindications_reviewed_absent": true,
+      "combination_strategy_applicable": true,
+      "confirmed_hf": true,
+      "symptomatic_hf": true,
+      "initiating_antihypertensive": false,
+      "initiating_glucose_lowering": false
+    },
+    "observations": [
+      {"code": "egfr", "value": 42, "unit": "mL/min/1.73m2"},
+      {"code": "sbp", "value": 154, "unit": "mmHg", "kind": "clinical"},
+      {"code": "lvef", "value": 35, "unit": "%", "kind": "instrumental"}
+    ],
+    "medication_list_complete": true,
+    "medications": [
+      {"id": "amlo-val", "name": "Амлодипин + валсартан"},
+      {"id": "enalapril", "name": "Эналаприл"},
+      {"id": "valsartan", "name": "Валсартан"},
+      {"id": "biguanide", "name": "Сиофор 500", "regimen": {
+        "doses": [{"amount": 500, "unit": "mg", "basis": "per_dose"}],
+        "administrations_per_day": 2, "route": "oral"
+      }}
+    ]
+  }
+}
