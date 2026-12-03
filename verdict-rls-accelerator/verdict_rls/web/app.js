@@ -8,7 +8,19 @@ let currentReport;
 let mode = "form";
 let editRevision = 0;
 let operation = 0;
-const openGroups = new Set(["Диагнозы", "Назначения", "Измерения"]);
+let reportRevision = -1;
+const bindings = [];
+const openGroups = new Set(["Диагнозы"]);
+const indicators = {
+  egfr: ["рСКФ", "mL/min/1.73m2", "lab"],
+  creatinine_clearance: ["Клиренс креатинина", "mL/min", "lab"],
+  sbp: ["Систолическое АД", "mmHg", "clinical"],
+  dbp: ["Диастолическое АД", "mmHg", "clinical"],
+  lvef: ["Фракция выброса ЛЖ", "%", "instrumental"],
+  hba1c: ["Гликированный гемоглобин", "%", "lab"],
+  uacr: ["Альбумин / креатинин мочи", "mg/mmol", "lab"],
+  potassium: ["Калий", "mmol/L", "lab"],
+};
 
 const contexts = {
   pregnant: "Беременность",
@@ -50,15 +62,108 @@ function node(tag, value = "", className = "") {
   return element;
 }
 
-function fail(message) {
+function setView(view, section = null) {
+  document.body.dataset.view = view;
+  const targetId = section ?? (view === "data" ? "case-input" : "results");
+  for (const link of document.querySelectorAll("a[data-view]")) {
+    const active = link.closest(".mobile-switch") ? link.dataset.view === view : link.hash === "#" + targetId;
+    if (active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+  if (section) {
+    const selected = byId(section);
+    const target = selected?.getClientRects().length ? selected : byId(view === "data" ? "case-input" : "results");
+    target.scrollIntoView({block: "start"});
+    target.setAttribute("tabindex", "-1");
+    target.focus({preventScroll: true});
+  }
+}
+
+function reportState(state) {
+  const button = byId("analyze");
+  const content = {
+    empty: ["Отчёт ещё не сформирован", "Заполните данные случая и запустите проверку.", "Проверить назначения"],
+    stale: ["Отчёт устарел", "Данные случая изменились. Пересчитайте результат.", "Пересчитать"],
+    loading: ["Выполняется проверка", "Сопоставляем данные случая с применимыми положениями КР.", "Проверяем…"],
+    error: ["Анализ не завершён", "Проверьте данные случая и повторите расчёт.", "Проверить назначения"],
+  };
+  report.hidden = state !== "ready";
+  byId("export").disabled = state !== "ready";
+  byId("report-placeholder").hidden = state === "ready";
+  button.disabled = state === "loading";
+  if (state === "ready") {
+    byId("action-status").textContent = "Отчёт готов";
+    button.textContent = "Проверить назначения";
+    return;
+  }
+  const [title, description, action] = content[state];
+  byId("placeholder-title").textContent = title;
+  byId("placeholder-text").textContent = description;
+  byId("action-status").textContent = title;
+  byId("report-status").textContent = title;
+  button.textContent = action;
+}
+
+function fail(message, focus = false) {
   error.textContent = message;
   error.hidden = !message;
+  if (focus && message) error.focus();
+}
+
+function clearErrors() {
+  fail("");
+  for (const {control} of bindings) {
+    byId(control.id + "-error")?.remove();
+    control.removeAttribute("aria-invalid");
+    control.removeAttribute("aria-describedby");
+  }
+  json.removeAttribute("aria-invalid");
 }
 
 function changed() {
   editRevision += 1;
-  if (currentReport) byId("report-status").textContent = "Данные изменились. Запустите проверку повторно.";
-  byId("export").disabled = true;
+  reportState(currentReport ? "stale" : "empty");
+}
+
+function showErrors(issues) {
+  const list = node("ul");
+  for (const issue of issues) {
+    const keys = issue.loc.slice(1);
+    const key = keys.pop();
+    const owner = keys.reduce((value, part) => value?.[part], request);
+    const binding = mode === "form" && bindings.find(field => field.owner === owner && field.key === key);
+    const description = {
+      missing: "Заполните поле.", less_than_equal: "Введите значение в допустимом диапазоне.",
+      greater_than_equal: "Введите значение в допустимом диапазоне.",
+      string_pattern_mismatch: "Проверьте формат значения.", int_parsing: "Введите целое число.",
+    }[issue.type];
+    const message = binding
+      ? (key === "age_years" ? "Укажите возраст от 0 до 130 лет." : description ?? "Проверьте значение.")
+      : "Проверьте поле «" + labelFor([...keys.filter(part => part !== "patient"), key].join(".")) + "».";
+    const pointer = node("li");
+    if (binding) {
+      const fieldError = node("span", message, "field-error");
+      fieldError.id = binding.control.id + "-error";
+      binding.control.after(fieldError);
+      binding.control.setAttribute("aria-invalid", "true");
+      binding.control.setAttribute("aria-describedby", fieldError.id);
+      const link = node("a", binding.label + " — " + message);
+      link.href = "#" + binding.control.id;
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        for (let group = binding.control.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
+        binding.control.focus();
+      });
+      pointer.append(link);
+    } else {
+      pointer.append(message);
+    }
+    list.append(pointer);
+  }
+  if (mode === "json") json.setAttribute("aria-invalid", "true");
+  error.replaceChildren(node("strong", "Уточните данные случая"), list);
+  error.hidden = false;
+  error.focus();
 }
 
 function read(type, control) {
@@ -84,12 +189,18 @@ function field(object, key, label, type = "text", values = null) {
   }
   if (type === "checkbox") control.checked = Boolean(object[key]);
   else control.value = type === "labels" ? (object[key] ?? []).join?.(", ") ?? "" : object[key] ?? "";
+  control.id = "case-field-" + bindings.length;
+  bindings.push({owner: object, key, label, control});
   control.addEventListener(type === "checkbox" || values ? "change" : "input", () => {
     object[key] = read(type, control);
+    clearErrors();
     changed();
   });
-  const result = node("label", label, type === "checkbox" ? "checkbox" : "");
-  result.append(control);
+  const result = node("label", "", type === "checkbox" ? "checkbox" : "");
+  const caption = node("span", label);
+  caption.id = control.id + "-label";
+  control.setAttribute("aria-labelledby", caption.id);
+  result.append(caption, control);
   return result;
 }
 
@@ -113,20 +224,27 @@ function rows(owner, key, label, makeRow, makeFields) {
     const row = node("div", "", "editor-row");
     const button = byId("row-tools").content.firstElementChild.cloneNode(true);
     button.addEventListener("click", () => {
+      const neighbor = owner[key][index + 1] ?? owner[key][index - 1];
       owner[key].splice(index, 1);
       changed();
       renderForm();
+      (bindings.find(field => field.owner === neighbor)?.control ??
+        document.querySelector('[data-add-key="' + key + '"]'))?.focus();
     });
     row.append(makeFields(item), button);
+    button.setAttribute("aria-label", "Удалить строку " + (index + 1));
     result.append(row);
   }
   const add = node("button", label, "add");
   add.type = "button";
+  add.dataset.addKey = key;
   add.addEventListener("click", () => {
     if (!Array.isArray(owner[key])) owner[key] = [];
-    owner[key].push(makeRow());
+    const item = makeRow();
+    owner[key].push(item);
     changed();
     renderForm();
+    bindings.find(field => field.owner === item)?.control.focus();
   });
   result.append(add);
   return result;
@@ -170,8 +288,35 @@ function medicationFields(item) {
   return box;
 }
 
+function measurementFields(observation) {
+  const available = {"": "Выберите показатель",
+    ...Object.fromEntries(Object.entries(indicators).map(([code, details]) => [code, details[0]])),
+    custom: "Другой показатель"};
+  const custom = Boolean(observation.code && !indicators[observation.code]);
+  const selection = {indicator: custom ? "custom" : observation.code};
+  const picker = field(selection, "indicator", "Показатель", "text", available);
+  const code = field(observation, "code", "Код другого показателя");
+  const unit = field(observation, "unit", "Единица");
+  const kind = field(observation, "kind", "Тип", "text", {lab: "Лабораторный", instrumental: "Инструментальный", clinical: "Клинический"});
+  code.hidden = !custom;
+  picker.querySelector("select").addEventListener("change", () => {
+    code.hidden = selection.indicator !== "custom";
+    observation.code = code.hidden ? selection.indicator : "";
+    code.querySelector("input").value = "";
+    if (!code.hidden) code.querySelector("input").focus();
+    if (indicators[selection.indicator]) {
+      [, observation.unit, observation.kind] = indicators[selection.indicator];
+      unit.querySelector("input").value = observation.unit;
+      kind.querySelector("select").value = observation.kind;
+    }
+  });
+  return grid(picker, field(observation, "value", "Значение", "number"), code, unit,
+    field(observation, "measured_on", "Дата измерения", "date"), kind);
+}
+
 function renderForm() {
   const patient = request.patient;
+  bindings.length = 0;
   form.replaceChildren(grid(
     field(patient, "case_id", "Код случая"),
     field(patient, "as_of", "Дата анализа", "date"),
@@ -188,13 +333,8 @@ function renderForm() {
   meds.append(field(patient, "medication_list_complete", "Все назначения указаны", "checkbox"),
     rows(patient, "medications", "Добавить препарат", () => ({id: medicationId(patient), name: ""}), medicationFields));
   const measurements = group("Измерения");
-  measurements.append(rows(patient, "observations", "Добавить показатель", () => ({code: "", value: 0, unit: "", kind: "lab"}), observation => grid(
-    field(observation, "code", "Код показателя"),
-    field(observation, "value", "Значение", "number"),
-    field(observation, "unit", "Единица"),
-    field(observation, "measured_on", "Дата измерения", "date"),
-    field(observation, "kind", "Тип", "text", {lab: "Лабораторный", instrumental: "Инструментальный", clinical: "Клинический"}),
-  )));
+  measurements.append(rows(patient, "observations", "Добавить показатель",
+    () => ({code: "", value: null, unit: "", kind: "lab"}), measurementFields));
   const context = group("Условия и уточнения");
   patient.context ??= {};
   const contextFields = Object.entries(contexts).map(([key, title]) =>
@@ -213,7 +353,7 @@ function medicationId(patient) {
   return "rx-" + index;
 }
 
-function loadRequest(value) {
+function loadRequest(value, invalidate = true) {
   const normalized = value?.patient ? value : {patient: value};
   const patient = normalized.patient;
   if (!patient || typeof patient !== "object" || Array.isArray(patient)) throw new Error("Запрос должен содержать объект пациента.");
@@ -231,13 +371,13 @@ function loadRequest(value) {
     throw new Error("Режим должен быть объектом, а дозы — массивом объектов.");
   }
   request = normalized;
-  changed();
+  if (invalidate) changed();
 }
 
 function selectMode(next) {
   if (mode === next) return;
   try {
-    if (next === "form") loadRequest(JSON.parse(json.value));
+    if (next === "form") loadRequest(JSON.parse(json.value), false);
     else json.value = JSON.stringify(request, null, 2);
     mode = next;
     form.hidden = next !== "form";
@@ -247,7 +387,7 @@ function selectMode(next) {
     if (next === "form") renderForm();
     fail("");
   } catch (exception) {
-    fail(exception.message);
+    fail("Исправьте синтаксис JSON перед переключением на форму.", true);
   }
 }
 
@@ -266,11 +406,22 @@ function evidenceControls(item) {
       source.uur ? "УУР " + source.uur + ", УДД " + source.udd : null].filter(Boolean).join(" · "));
     figure.append(reference, node("blockquote", source.quote), caption);
     if (source.passage_key && currentReport?.catalog_version) {
-      const excerpt = node("a", "Сохранённый фрагмент");
-      excerpt.href = "/api/v1/sources/" + encodeURIComponent(source.source_id) + "/passages/" +
+      const excerpt = node("details");
+      const content = node("p", "Загружается фрагмент…", "notes");
+      excerpt.append(node("summary", "Контекст цитаты"), content);
+      const url = "/api/v1/sources/" + encodeURIComponent(source.source_id) + "/passages/" +
         encodeURIComponent(source.passage_key) + "?version=" + encodeURIComponent(currentReport.catalog_version);
-      excerpt.target = "_blank";
-      excerpt.rel = "noopener noreferrer";
+      excerpt.addEventListener("toggle", async () => {
+        if (!excerpt.open || excerpt.dataset.loaded) return;
+        excerpt.dataset.loaded = "true";
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error();
+          content.textContent = (await response.json()).passage.text;
+        } catch {
+          content.textContent = "Фрагмент недоступен. Цитата и ссылка на КР указаны выше.";
+        }
+      });
       figure.append(excerpt);
     }
     details.append(figure);
@@ -297,6 +448,13 @@ function findingCard(item, heading = "h3") {
     const groups = alternatives.map(option => (option.missing_labels ?? option.missing_components).join(" + ")).filter(Boolean);
     result.append(node("p", "Отсутствующие компоненты по допустимым схемам — " + [...new Set(groups)].join(" / "), "notes"));
   }
+  if (item.code === "regimen_deviation" && item.facts?.deviations?.includes("daily_mg")) {
+    const {daily_mg_min: minimum, daily_mg_max: maximum} = item.facts.expected;
+    const constraint = minimum != null && maximum != null ? minimum === maximum ? String(minimum) :
+      minimum + "–" + maximum : minimum != null ? "от " + minimum : "до " + maximum;
+    result.append(node("p", "В назначении " + item.facts.daily_mg + " мг/сут. По тезису КР — " +
+      constraint + " мг/сут.", "notes"));
+  }
   if (item.completed !== null && item.completed !== undefined) {
     result.append(node("p", item.completed ? "Выполнение указано" : "Сведения о выполнении отсутствуют", "notes"));
   }
@@ -318,7 +476,7 @@ function reportSection(title, id, items, render = findingCard, empty = "Совп
 }
 
 function medicationCard(item) {
-  const card = node("article", "", "card");
+  const card = node("article", "", item.verdict === "deviates" ? "card med-deviation" : "card");
   const head = node("header", "", "med-head");
   const labels = {conforms: "Соответствует", deviates: "Расходится", undetermined: "Оценить нельзя"};
   head.append(node("h3", item.label), node("span", labels[item.verdict], "pill " + item.verdict));
@@ -335,8 +493,10 @@ function medicationCard(item) {
 
 function renderReport(value) {
   byId("report-status").textContent = "База " + value.catalog_version + " · проверка по выбранным фрагментам";
-  const scope = node("div", "", "scope");
-  scope.append(node("p", "Диагнозы: " + (value.diagnoses.join(", ") || "сведения отсутствуют"), "scope-title"));
+  const scope = node("details", "", "editor-group scope");
+  scope.id = "sources";
+  scope.append(node("summary", "Проверенные разделы КР"),
+    node("p", "Диагнозы: " + (value.diagnoses.join(", ") || "сведения отсутствуют"), "scope-title"));
   if (value.unsupported_diagnoses.length) {
     scope.append(node("p", "За границами базы: " + value.unsupported_diagnoses.join(", ")));
   }
@@ -348,12 +508,21 @@ function renderReport(value) {
   }
   if (value.coverage.length) scope.append(sources);
   else scope.append(node("p", "По переданным диагнозам покрываемые разделы отсутствуют."));
+  const deviations = value.medications.filter(row => row.verdict === "deviates").length;
+  const order = {deviates: 0, undetermined: 1, conforms: 2};
+  const medications = [...value.medications].sort((a, b) => order[a.verdict] - order[b.verdict]);
+  const attention = deviations || value.conflicts.length || value.gaps.length;
+  const overview = node("section", "", "overview");
+  overview.append(node("h3", attention ? "Назначения требуют внимания" :
+    (value.missing_data.length || value.unconfirmed_medications?.length) ? "Есть пункты для уточнения" : "Анализ завершён"));
+  overview.append(node("p", "Назначений в отчёте — " + value.medications.length +
+    (value.diagnoses.length ? "  /  МКБ-10 " + value.diagnoses.join(", ") : "")));
   const stats = node("nav", "", "stats");
   stats.setAttribute("aria-label", "Перейти к разделу отчёта");
   for (const [id, label, length] of [
-    ["medications", "Назначения", value.medications.length],
-    ["gaps", "Пропуски", value.gaps.length],
+    ["medications", "Расхождения", deviations],
     ["conflicts", "Конфликты", value.conflicts.length],
+    ["gaps", "Пропуски", value.gaps.length],
     ["missing", "Уточнения", value.missing_data.length],
   ]) {
     const item = node("a", "", "stat");
@@ -361,81 +530,97 @@ function renderReport(value) {
     item.append(node("strong", String(length)), document.createTextNode(label));
     stats.append(item);
   }
-  const checklist = node("details", "", "editor-group");
+  overview.append(stats);
+  const checklist = node("details", "", "editor-group scope");
   checklist.append(node("summary", "Все рассмотренные тезисы"));
   const states = {applicable: "Применим", not_applicable: "Неприменим", insufficient_data: "Недостаточно данных"};
   for (const check of value.checks) checklist.append(findingCard({...check, title: states[check.state] + " · " + check.title}));
-  report.replaceChildren(scope, stats,
-    reportSection("Назначения", "medications", value.medications, medicationCard, "Назначения отсутствуют во входных данных."),
-    reportSection("Назначения без найденного основания", "unconfirmed", value.unconfirmed_medications ?? []),
-    reportSection("Возможные пропуски в терапии", "gaps", value.gaps),
+  report.replaceChildren(overview,
+    reportSection("Назначения", "medications", medications, medicationCard, "Назначения отсутствуют во входных данных."),
     reportSection("Противоречия между КР", "conflicts", value.conflicts),
+    reportSection("Возможные пропуски в терапии", "gaps", value.gaps),
+    reportSection("Данные для уточнения", "missing", value.missing_data, findingCard, "Дополнительные сведения по проверенным тезисам не запрошены."),
+    reportSection("Назначения без найденного основания", "unconfirmed", value.unconfirmed_medications ?? []),
     reportSection("Немедикаментозные меры", "lifestyle", value.lifestyle),
     reportSection("Применимые положения КР", "applicable", value.applicable_recommendations ?? []),
-    reportSection("Данные для уточнения", "missing", value.missing_data, findingCard, "Дополнительные сведения по проверенным тезисам не запрошены."),
-    checklist);
+    scope, checklist);
 }
 
-async function submit() {
+async function submit({jump = true} = {}) {
   const id = ++operation;
   const revision = editRevision;
-  const button = byId("analyze");
-  const region = document.querySelector(".results");
-  button.disabled = true;
-  byId("export").disabled = true;
+  const region = byId("results");
+  reportState("loading");
   region.setAttribute("aria-busy", "true");
-  byId("report-status").textContent = "Проверка по базе КР…";
-  fail("");
+  clearErrors();
   try {
     if (mode === "json") {
-      const value = JSON.parse(json.value);
-      request = value?.patient ? value : {patient: value};
+      let value;
+      try { value = JSON.parse(json.value); }
+      catch { throw new Error("Исправьте синтаксис JSON и повторите проверку."); }
+      loadRequest(value, false);
     }
     const response = await fetch("/api/v1/analyses", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(request),
     });
     const data = await response.json();
+    if (id !== operation || revision !== editRevision) return;
     if (!response.ok) {
-      const message = Array.isArray(data.detail)
-        ? data.detail.map(issue => issue.loc.slice(1).join(".") + " — " + issue.msg).join("\n")
-        : data.detail;
-      throw new Error(message || "Сервис недоступен.");
-    }
-    if (id !== operation) return;
-    if (revision !== editRevision) {
-      byId("report-status").textContent = "Данные изменились. Запустите проверку повторно.";
-      return;
+      if (Array.isArray(data.detail)) {
+        reportState("error");
+        setView("data");
+        showErrors(data.detail);
+        return;
+      }
+      throw new Error(typeof data.detail === "string" ? data.detail : "Сервис недоступен.");
     }
     currentReport = data;
+    reportRevision = revision;
     renderReport(data);
-    byId("export").disabled = false;
+    reportState("ready");
+    if (jump) setView("report", "results");
   } catch (exception) {
-    if (id !== operation) return;
-    fail(exception.message);
-    byId("report-status").textContent = "Проверьте данные запроса.";
+    if (id !== operation || revision !== editRevision) return;
+    reportState("error");
+    setView("data");
+    if (mode === "json") json.setAttribute("aria-invalid", "true");
+    fail(exception instanceof TypeError ? "Сервис недоступен. Проверьте подключение и повторите расчёт." : exception.message, true);
   } finally {
-    if (id === operation) {
-      button.disabled = false;
-      region.setAttribute("aria-busy", "false");
-    }
+    if (id === operation) region.setAttribute("aria-busy", "false");
   }
 }
 
-async function demo() {
+function loadCase(value, label) {
+  loadRequest(value, false);
+  operation += 1;
+  editRevision += 1;
+  currentReport = undefined;
+  reportRevision = -1;
+  report.replaceChildren();
+  byId("results").setAttribute("aria-busy", "false");
+  byId("case-badge").textContent = label;
+  json.value = JSON.stringify(request, null, 2);
+  renderForm();
+  clearErrors();
+  reportState("empty");
+}
+
+async function demo({jump = true} = {}) {
+  const openingRevision = editRevision;
   try {
     const response = await fetch("/api/v1/demo");
     if (!response.ok) throw new Error("Демонстрационный случай недоступен.");
-    loadRequest(await response.json());
-    json.value = JSON.stringify(request, null, 2);
-    renderForm();
-    await submit();
+    const example = await response.json();
+    if (openingRevision !== editRevision) return;
+    loadCase(example, "Демонстрационный случай");
+    await submit({jump});
   } catch (exception) {
     fail(exception.message);
   }
 }
 
 function download() {
-  if (!currentReport) return;
+  if (!currentReport || reportRevision !== editRevision) return;
   const url = URL.createObjectURL(new Blob([JSON.stringify(currentReport, null, 2)], {type: "application/json"}));
   const link = node("a");
   link.href = url;
@@ -446,24 +631,43 @@ function download() {
 
 byId("form-mode").addEventListener("click", () => selectMode("form"));
 byId("json-mode").addEventListener("click", () => selectMode("json"));
-byId("analyze").addEventListener("click", submit);
-byId("demo").addEventListener("click", demo);
+byId("analyze").addEventListener("click", () => submit());
+byId("demo").addEventListener("click", () => demo());
+byId("new-case").addEventListener("click", () => {
+  loadCase({patient: {}}, "Новый случай");
+  selectMode("form");
+  setView("data", "case-input");
+  bindings[0]?.control.focus({preventScroll: true});
+});
+for (const link of document.querySelectorAll("a[data-view]")) {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    const id = link.hash.slice(1);
+    setView(link.dataset.view, id);
+    if (id === "sources" && byId(id)) byId(id).open = true;
+  });
+}
 byId("export").addEventListener("click", download);
-json.addEventListener("input", changed);
+json.addEventListener("input", () => {
+  clearErrors();
+  changed();
+});
 byId("import").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
   try {
     if (file.size > 2_000_000) throw new Error("Размер файла превышает 2 МБ.");
-    loadRequest(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
-    json.value = JSON.stringify(request, null, 2);
-    renderForm();
+    let value;
+    try { value = JSON.parse((await file.text()).replace(/^\uFEFF/, "")); }
+    catch { throw new Error("Файл содержит некорректный JSON."); }
+    loadCase(value, "Импортированный случай");
     await submit();
   } catch (exception) {
-    fail(exception.message);
+    setView("data");
+    fail(exception.message, true);
   } finally {
     event.target.value = "";
   }
 });
 renderForm();
-demo();
+demo({jump: false});
