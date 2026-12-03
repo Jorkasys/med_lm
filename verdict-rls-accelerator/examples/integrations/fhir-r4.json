@@ -1,0 +1,294 @@
+{
+  "source_system": "generic",
+  "as_of": "2026-12-01",
+  "case_id": "demo-ag-sd2",
+  "diagnoses_complete": true,
+  "medication_list_complete": true,
+  "diagnosis_details": {
+    "diagnosis-1": {
+      "stage": "2",
+      "grade": "2"
+    }
+  },
+  "context": {
+    "pregnant": false,
+    "breastfeeding": false,
+    "metformin_tolerated": true,
+    "metformin_contraindications_reviewed_absent": true,
+    "initiating_glucose_lowering": false,
+    "combination_strategy_applicable": true,
+    "confirmed_hf": false,
+    "initiating_antihypertensive": false,
+    "hba1c_target": 7
+  },
+  "bundle": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+      {
+        "resource": {
+          "resourceType": "Patient",
+          "id": "synthetic-ag-sd2",
+          "birthDate": "1958-02-20",
+          "gender": "male"
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Condition",
+          "id": "diagnosis-1",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "code": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/icd-10",
+                "code": "I10"
+              }
+            ]
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                "code": "active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+                "code": "confirmed"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Condition",
+          "id": "diagnosis-2",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "code": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/icd-10",
+                "code": "E11.9"
+              }
+            ]
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                "code": "active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+                "code": "confirmed"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "rx-1",
+          "intent": "order",
+          "status": "active",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "medicationCodeableConcept": {
+            "coding": [
+              {
+                "system": "urn:verdict:demo:products",
+                "code": "demo-product-1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Medication",
+          "id": "demo-product-2",
+          "code": {
+            "coding": [
+              {
+                "system": "urn:verdict:demo:products",
+                "code": "demo-product-2"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "rx-2",
+          "intent": "order",
+          "status": "active",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "medicationReference": {
+            "reference": "Medication/demo-product-2"
+          },
+          "dosageInstruction": [
+            {
+              "timing": {
+                "repeat": {
+                  "frequency": 2,
+                  "period": 1,
+                  "periodUnit": "d"
+                }
+              },
+              "route": {
+                "coding": [
+                  {
+                    "system": "http://snomed.info/sct",
+                    "code": "26643006"
+                  }
+                ]
+              },
+              "doseAndRate": [
+                {
+                  "doseQuantity": {
+                    "value": 850,
+                    "system": "http://unitsofmeasure.org",
+                    "code": "mg"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "rx-3",
+          "intent": "order",
+          "status": "active",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "medicationCodeableConcept": {
+            "coding": [
+              {
+                "system": "urn:verdict:demo:products",
+                "code": "demo-product-3"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "measure-1",
+          "status": "final",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "effectiveDateTime": "2026-11-29",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "8480-6"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 154,
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "measure-2",
+          "status": "final",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "effectiveDateTime": "2026-11-29",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "33914-3"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 42,
+            "system": "http://unitsofmeasure.org",
+            "code": "mL/min/{1.73_m2}"
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "measure-3",
+          "status": "final",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "effectiveDateTime": "2026-11-29",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "4548-4"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 7.6,
+            "system": "http://unitsofmeasure.org",
+            "code": "%"
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "measure-4",
+          "status": "final",
+          "subject": {
+            "reference": "Patient/synthetic-ag-sd2"
+          },
+          "effectiveDateTime": "2026-11-29",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "2823-3"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 4.3,
+            "system": "http://unitsofmeasure.org",
+            "code": "mmol/L"
+          }
+        }
+      }
+    ]
+  }
+}

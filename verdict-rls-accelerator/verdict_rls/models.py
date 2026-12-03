@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 Code = Annotated[str, Field(pattern=r"^[A-Z][0-9]{2}(?:\.[0-9A-Z]{1,4})?$")]
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]{1,100}$")]
 Label = Annotated[str, Field(min_length=1, max_length=160)]
-Value = Annotated[Decimal, Field(allow_inf_nan=False, max_digits=16, decimal_places=6)]
+Value = Annotated[Decimal, Field(allow_inf_nan=False, max_digits=30, decimal_places=18)]
 Positive = Annotated[Decimal, Field(gt=0, allow_inf_nan=False, max_digits=12, decimal_places=6)]
 
 

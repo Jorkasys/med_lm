@@ -1,0 +1,21 @@
+{
+  "version": "fhir-demo.1",
+  "medications": [
+    {
+      "system": "urn:verdict:demo:products",
+      "code": "demo-product-1",
+      "name": "Амлодипин + валсартан"
+    },
+    {
+      "system": "urn:verdict:demo:products",
+      "code": "demo-product-2",
+      "name": "Метформин",
+      "formulation": "immediate"
+    },
+    {
+      "system": "urn:verdict:demo:products",
+      "code": "demo-product-3",
+      "name": "Фебуксостат"
+    }
+  ]
+}

@@ -6,14 +6,20 @@ from secrets import compare_digest
 from typing import Annotated, Literal
 from urllib.error import URLError
 
-from fastapi import FastAPI, Header, HTTPException, Path, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.security import APIKeyHeader
+from pydantic import ValidationError
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .catalog import ROOT, Passage, Repository, Source, read_catalog
 from .engine import analyze
+from .fhir import FhirDictionary, FhirRequest, adapt_fhir
+from .integrations import (
+    MIS_SYSTEMS, ImportedCase, ImportWarning, MisJsonRequest, MisReport, MisRlsRequest, OnecRequest, adapt_onec,
+)
 from .models import Analysis, AnalysisRequest, Input, Key
 from .reference import Reference
 from .reference_html import render_document
@@ -22,6 +28,7 @@ from .therapy import ExtendedReport, ExtendedRequest, extended_analysis, select_
 from .workbench import Draft, ModelDraftRequest, compare_revision, graph_candidates, model_draft, preview, source_info
 
 logger = logging.getLogger("uvicorn.error")
+mis_api_key = APIKeyHeader(name="X-Verdict-MIS-Key", auto_error=False)
 Revision = Annotated[str, Path(pattern=r"^\d+_\d+$", max_length=32)]
 
 
@@ -50,12 +57,13 @@ class DmtResponse(Input):
     analysis: Analysis
 
 
-def create_app(db=None, reference_db=None, *, seed=None):
+def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None):
     repository = Repository(db or os.getenv("VERDICT_DB", ROOT / ".verdict" / "catalog.sqlite3"))
     reference = Reference(reference_db or os.getenv("VERDICT_REFERENCE_DB", ROOT / ".verdict" / "reference.sqlite3"))
 
     @asynccontextmanager
     async def lifespan(app):
+        app.state.fhir_dictionary = FhirDictionary.load(fhir_map or os.getenv("VERDICT_FHIR_MAP"))
         repository.initialize(seed or read_catalog(ROOT / "data" / "catalog.json"))
         if seed is None:
             for path in sorted((ROOT / "data" / "versions").glob("*.json")):
@@ -108,11 +116,82 @@ def create_app(db=None, reference_db=None, *, seed=None):
         except ValueError as error:
             raise HTTPException(409, str(error)) from None
 
+    def run_extended(patient, catalog_version, therapy_version):
+        catalog, digest = get_catalog(catalog_version)
+        graph, graph_digest = therapy_snapshot(catalog, digest, therapy_version)
+        return extended_analysis(patient, catalog, digest, graph, graph_digest)
+
     @app.post("/api/v1/analyses/extended", response_model=ExtendedReport)
     def expanded(request: ExtendedRequest):
-        catalog, digest = get_catalog(request.catalog_version)
-        graph, graph_digest = therapy_snapshot(catalog, digest, request.therapy_version)
-        return extended_analysis(request.patient, catalog, digest, graph, graph_digest)
+        return run_extended(request.patient, request.catalog_version, request.therapy_version)
+
+    def integration_access(key: Annotated[str | None, Depends(mis_api_key)]):
+        required = os.getenv("VERDICT_MIS_KEY")
+        if required and (not key or not compare_digest(required.encode(), key.encode())):
+            raise HTTPException(401, "Требуется ключ интеграции")
+
+    @app.get("/api/v1/integrations/profiles", tags=["МИС"])
+    def integration_profiles():
+        prefix = "/api/v1/integrations"
+        dictionary = app.state.fhir_dictionary
+        return {
+            "profiles": [
+                {"id": "json", "url": f"{prefix}/json/analyses", "format": "PatientCase"},
+                {"id": "onec", "url": f"{prefix}/onec/analyses", "format": "Verdict 1C gateway v1"},
+                {"id": "fhir-r4", "url": f"{prefix}/fhir-r4/analyses", "format": "FHIR R4 Bundle"},
+                {"id": "rls-dmt", "url": f"{prefix}/rls-dmt/analyses", "format": "RLS public request"},
+            ],
+            "systems": MIS_SYSTEMS,
+            "authentication_required": bool(os.getenv("VERDICT_MIS_KEY")),
+            "fhir_mapping_version": dictionary.version,
+            "fhir_mapping_sha256": dictionary.digest,
+        }
+
+    def integration_report(imported, request, system, profile, mapping=None):
+        patient = imported.patient
+        result = run_extended(patient, request.catalog_version, request.therapy_version)
+        return MisReport(
+            source_system=system, profile=profile,
+            mapping_version=mapping.version if mapping else None, mapping_sha256=mapping.digest if mapping else None,
+            diagnoses_complete=patient.diagnoses is not None and patient.diagnoses_complete,
+            medication_list_complete=result.medication_list_complete,
+            warnings=imported.warnings, report=result,
+        )
+
+    def convert_case(adapter, *args):
+        try:
+            return adapter(*args)
+        except ValidationError as exc:
+            detail = [{"loc": ["case", *err["loc"]], "type": err["type"], "msg": "Недопустимое значение после преобразования"}
+                      for err in exc.errors()]
+            raise HTTPException(422, detail) from None
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.post("/api/v1/integrations/json/analyses", response_model=MisReport,
+              dependencies=[Depends(integration_access)], tags=["МИС"])
+    def integration_json(request: MisJsonRequest):
+        return integration_report(ImportedCase(request.patient, []), request, request.source_system, "json")
+
+    @app.post("/api/v1/integrations/onec/analyses", response_model=MisReport,
+              dependencies=[Depends(integration_access)], tags=["МИС"])
+    def integration_onec(request: OnecRequest):
+        imported = convert_case(adapt_onec, request)
+        return integration_report(imported, request, "onec", "onec")
+
+    @app.post("/api/v1/integrations/fhir-r4/analyses", response_model=MisReport,
+              dependencies=[Depends(integration_access)], tags=["МИС"])
+    def integration_fhir(request: FhirRequest):
+        dictionary = app.state.fhir_dictionary
+        imported = convert_case(adapt_fhir, request, dictionary)
+        return integration_report(imported, request, request.source_system, "fhir-r4", dictionary)
+
+    @app.post("/api/v1/integrations/rls-dmt/analyses", response_model=MisReport,
+              dependencies=[Depends(integration_access)], tags=["МИС"])
+    def integration_rls(request: MisRlsRequest):
+        patient, warnings, _ = convert_case(adapt, request)
+        notices = [ImportWarning(code="rls_mapping", path="payload", message=warning) for warning in warnings]
+        return integration_report(ImportedCase(patient, notices), request, "rls-dmt", "rls-dmt")
 
     @app.get("/api/v1/therapy/options")
     def therapy_options(query: Annotated[str, Query(max_length=160)], version: Key | None = None):

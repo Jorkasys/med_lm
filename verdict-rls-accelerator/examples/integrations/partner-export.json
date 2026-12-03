@@ -1,0 +1,95 @@
+{
+  "visit": {
+    "key": "demo-ag-sd2",
+    "date": "2026-12-01",
+    "contextConfirmedInMis": {
+      "pregnant": false,
+      "breastfeeding": false,
+      "metformin_tolerated": true,
+      "metformin_contraindications_reviewed_absent": true,
+      "initiating_glucose_lowering": false,
+      "combination_strategy_applicable": true,
+      "confirmed_hf": false,
+      "initiating_antihypertensive": false,
+      "hba1c_target": 7
+    }
+  },
+  "summary": {
+    "age": 68,
+    "sex": "male",
+    "diagnosesAttested": true,
+    "therapyAttested": true
+  },
+  "problems": [
+    {
+      "mkb": "I10",
+      "phase": "2",
+      "severity": "2"
+    },
+    {
+      "mkb": "E11.9",
+      "phase": null,
+      "severity": null
+    }
+  ],
+  "prescription": [
+    {
+      "key": "rx-1",
+      "drug": "Амлодипин + валсартан",
+      "type": null,
+      "dosage": null
+    },
+    {
+      "key": "rx-2",
+      "drug": "Метформин",
+      "type": "immediate",
+      "dosage": {
+        "doses": [
+          {
+            "amount": 850,
+            "unit": "mg",
+            "basis": "per_dose"
+          }
+        ],
+        "route": "oral",
+        "administrations_per_day": 2
+      }
+    },
+    {
+      "key": "rx-3",
+      "drug": "Фебуксостат",
+      "type": null,
+      "dosage": null
+    }
+  ],
+  "lab": [
+    {
+      "localCode": "sbp",
+      "quantity": 154,
+      "units": "mmHg",
+      "date": "2026-11-29",
+      "type": "clinical"
+    },
+    {
+      "localCode": "egfr",
+      "quantity": 42,
+      "units": "mL/min/1.73m2",
+      "date": "2026-11-29",
+      "type": "lab"
+    },
+    {
+      "localCode": "hba1c",
+      "quantity": 7.6,
+      "units": "%",
+      "date": "2026-11-29",
+      "type": "lab"
+    },
+    {
+      "localCode": "potassium",
+      "quantity": 4.3,
+      "units": "mmol/L",
+      "date": "2026-11-29",
+      "type": "lab"
+    }
+  ]
+}

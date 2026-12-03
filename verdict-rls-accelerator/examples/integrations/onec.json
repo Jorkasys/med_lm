@@ -1,0 +1,90 @@
+{
+  "case_id": "demo-ag-sd2",
+  "diagnoses": [
+    {
+      "icd10": "I10",
+      "stage": "2",
+      "grade": "2"
+    },
+    {
+      "icd10": "E11.9"
+    }
+  ],
+  "diagnoses_complete": true,
+  "observations": [
+    {
+      "code": "sbp",
+      "value": 154,
+      "unit": "mmHg",
+      "kind": "clinical",
+      "measured_on": "2026-11-29"
+    },
+    {
+      "code": "egfr",
+      "value": 42,
+      "unit": "mL/min/1.73m2",
+      "kind": "lab",
+      "measured_on": "2026-11-29"
+    },
+    {
+      "code": "hba1c",
+      "value": 7.6,
+      "unit": "%",
+      "kind": "lab",
+      "measured_on": "2026-11-29"
+    },
+    {
+      "code": "potassium",
+      "value": 4.3,
+      "unit": "mmol/L",
+      "kind": "lab",
+      "measured_on": "2026-11-29"
+    }
+  ],
+  "context": {
+    "pregnant": false,
+    "breastfeeding": false,
+    "metformin_tolerated": true,
+    "metformin_contraindications_reviewed_absent": true,
+    "initiating_glucose_lowering": false,
+    "combination_strategy_applicable": true,
+    "confirmed_hf": false,
+    "initiating_antihypertensive": false,
+    "hba1c_target": 7
+  },
+  "medication_list_complete": true,
+  "encounter_date": "2026-12-01",
+  "patient": {
+    "age_years": 68,
+    "sex": "male"
+  },
+  "orders": [
+    {
+      "id": "rx-1",
+      "name": "Амлодипин + валсартан",
+      "status": "active"
+    },
+    {
+      "id": "rx-2",
+      "name": "Метформин",
+      "formulation": "immediate",
+      "regimen": {
+        "doses": [
+          {
+            "amount": 850,
+            "unit": "mg",
+            "basis": "per_dose"
+          }
+        ],
+        "route": "oral",
+        "administrations_per_day": 2
+      },
+      "status": "active"
+    },
+    {
+      "id": "rx-3",
+      "name": "Фебуксостат",
+      "status": "active"
+    }
+  ]
+}

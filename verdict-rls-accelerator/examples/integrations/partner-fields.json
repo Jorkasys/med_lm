@@ -1,0 +1,41 @@
+{
+  "source_system": "generic",
+  "fields": {
+    "case_id": "/visit/key",
+    "as_of": "/visit/date",
+    "age_years": "/summary/age",
+    "sex": "/summary/sex",
+    "diagnoses_complete": "/summary/diagnosesAttested",
+    "medication_list_complete": "/summary/therapyAttested",
+    "context": "/visit/contextConfirmedInMis"
+  },
+  "collections": {
+    "diagnoses": {
+      "path": "/problems",
+      "fields": {
+        "icd10": "/mkb",
+        "stage": "/phase",
+        "grade": "/severity"
+      }
+    },
+    "medications": {
+      "path": "/prescription",
+      "fields": {
+        "id": "/key",
+        "name": "/drug",
+        "formulation": "/type",
+        "regimen": "/dosage"
+      }
+    },
+    "observations": {
+      "path": "/lab",
+      "fields": {
+        "code": "/localCode",
+        "value": "/quantity",
+        "unit": "/units",
+        "measured_on": "/date",
+        "kind": "/type"
+      }
+    }
+  }
+}
