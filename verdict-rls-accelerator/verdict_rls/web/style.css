@@ -275,7 +275,7 @@ input::placeholder { color: #5b6d84 }
 @media (max-width: 760px) {
   .wizard-layout, .welcome { grid-template-columns: minmax(0, 1fr) }
   .case-summary { display: none }
-  body:not([data-view="home"]) .intro > div { display: none }
+  body:is([data-view="data"], [data-view="report"]) .intro > div { display: none }
   .wizard-progress ol { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .35rem }
   .step-link { padding-inline: .55rem; line-height: 1.2; font-size: .8rem }
   .welcome-list { padding-top: .85rem; border-top: 1px solid var(--line) }
