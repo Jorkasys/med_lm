@@ -33,7 +33,7 @@ button {
 button:hover { border-color: var(--blue); background: var(--blue-soft) }
 button:disabled { opacity: .46; cursor: default }
 :focus-visible { outline: 2px solid #2067d1; outline-offset: 3px }
-.rail :focus-visible, .topbar :focus-visible { outline-color: #75b7ff }
+.rail :focus-visible { outline-color: #75b7ff }
 input, select, textarea { font: inherit }
 h1, h2, h3, h4, p { margin: 0; overflow-wrap: anywhere }
 h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); line-height: 1.12; font-weight: 730; letter-spacing: -.045em }
@@ -143,7 +143,9 @@ textarea { resize: vertical; font: .85rem/1.45 Consolas, monospace }
   .shell { margin: 0 }
   .action-bar { left: 0 }
   .topbar { color: #edf4ff; background: var(--rail); border-color: transparent }
-  .mobile-brand { display: flex }
+  .mobile-brand { display: flex; min-height: 2.75rem }
+  .topbar :focus-visible { outline-color: #75b7ff }
+  .utility-menu :focus-visible { outline-color: var(--blue) }
   .product-name { display: none }
   .topbar button { background: #223b5d; color: #eef5ff; border-color: #456189 }
   .topbar .quiet { background: transparent; border-color: transparent }
