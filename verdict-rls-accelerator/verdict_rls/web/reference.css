@@ -10,13 +10,14 @@
 .reference-filters label { font-size: .88rem; font-weight: 650; color: var(--ink) }
 .reference-filters > label { margin-bottom: .28rem }
 .reference-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto; align-items: end; gap: .55rem }
-.reference-search input, .reference-search select { min-height: 2.75rem }
+.reference-search input, .reference-search select { min-height: 2.75rem; border-color: var(--muted) }
 .reference-summary { margin: .85rem 0 .45rem }
 #reference-status { font-size: .88rem; margin-bottom: .65rem }
 .reference-results { display: grid; gap: .65rem }
 .reference-item + .reference-item { border-top: 1px solid var(--line); padding-top: .75rem }
 .reference-item h2 { font-size: 1.05rem }
 .reference-item .reference-links { display: flex; flex-wrap: wrap; column-gap: .85rem }
+.reference-item .reference-links a { min-width: 2.75rem }
 .reference-item details { font-size: .85rem; margin-top: .25rem; overflow-wrap: anywhere }
 .reference-item summary { display: list-item; width: fit-content; min-height: 2.75rem; padding-block: .58rem; color: var(--blue); cursor: pointer }
 .reference-pagination { display: flex; align-items: center; gap: .65rem; margin-top: .75rem; font-size: .88rem }
