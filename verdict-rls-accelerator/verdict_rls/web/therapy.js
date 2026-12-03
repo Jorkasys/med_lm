@@ -128,8 +128,9 @@ export function renderTherapy(value, helpers) {
   const relevant = value.interactions.filter(pair => pair.findings.length);
   const uncovered = value.interactions.filter(pair => !pair.findings.length);
   for (const pair of relevant) section.append(detail(pair));
-  if (!relevant.length && !duplicates.length) {
-    section.append(node("p", "По переданным назначениям взаимодействия и дублирования в области проверки не выявлены.", "notes"));
+  if (!relevant.length && !duplicates.length && value.therapy_version) {
+    section.append(node("p", value.pair_count ? "Для этих пар в проверенном снимке сведений нет." :
+      "Для проверки взаимодействий нужны хотя бы два распознанных вещества.", "notes"));
   }
   if (uncovered.length) {
     const rest = node("details", "", "editor-group");

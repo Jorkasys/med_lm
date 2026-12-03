@@ -85,6 +85,8 @@ class TherapyAcceptance(unittest.TestCase):
         self.assertEqual(pair["medication_ids"], ["amlo-val", "enalapril", "valsartan"])
         self.assertEqual({value["evidence"][0]["source_id"] for value in pair["findings"]}, {"62_3", "290_2"})
         self.assertEqual(report["duplicates"][0]["ingredient"], "valsartan")
+        metformin = next(item for item in report["graph"]["ingredients"] if item["id"] == "metformin")
+        self.assertEqual(metformin["label"], "Метформин")
         options = next(item for item in report["medication_options"] if item["medication_id"] == "biguanide")
         self.assertEqual([item["product"] for item in options["exact"]], ["glucophage_500"])
         self.assertTrue(options["exact"][0]["evidence"])

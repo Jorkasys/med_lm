@@ -397,7 +397,9 @@ def extended_analysis(case, base, base_digest, bundle, digest):
         for ingredient in sorted(set(resolved[row.id].ingredients)):
             by_ingredient[ingredient].append(row)
     ingredients = sorted(by_ingredient)
-    names = base.component_names | {p.ingredients[0]: p.label for p in base.products if len(p.ingredients) == 1}
+    # Ingredient labels describe the substance independently of a presentation or brand.
+    names = {p.id: p.label.split(",", 1)[0] for p in base.products if tuple(p.ingredients) == (p.id,)}
+    names.update(base.component_names)
     if bundle:
         names.update({p.ingredients[0]: p.label for p in bundle.products
                       if len(p.ingredients) == 1 and p.id == p.ingredients[0]})
