@@ -1,6 +1,6 @@
 {
-  "version": "2026.12-pilot.3",
-  "dictionary_version": "pilot-rls-public.2",
+  "version": "2026.12.1",
+  "dictionary_version": "verdict-ru.3",
   "clinical_review": "prototype",
   "sources": [
     {
@@ -37,6 +37,51 @@
       "edition": "2024",
       "diagnoses": [
         "I50"
+      ]
+    },
+    {
+      "id": "936_1",
+      "edition": "2025",
+      "diagnoses": [
+        "M10.0"
+      ]
+    },
+    {
+      "id": "382_2",
+      "edition": "2025",
+      "diagnoses": [
+        "I48"
+      ]
+    },
+    {
+      "id": "752_1",
+      "edition": "2023",
+      "diagnoses": [
+        "E78.0",
+        "E78.1",
+        "E78.2",
+        "E78.3",
+        "E78.4"
+      ]
+    },
+    {
+      "id": "155_2",
+      "edition": "2024",
+      "diagnoses": [
+        "I20.8",
+        "I20.9",
+        "I25.1",
+        "I25.2",
+        "I25.6",
+        "I25.8",
+        "I25.9"
+      ]
+    },
+    {
+      "id": "603_3",
+      "edition": "2024",
+      "diagnoses": [
+        "J44"
       ]
     }
   ],
@@ -282,6 +327,274 @@
       "uur": null,
       "udd": null,
       "upstream_section": "doc_a3"
+    },
+    "gout_first_line": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о первой линии уратснижающей терапии",
+      "quote": "Лечение аллопуринолом** в качестве препарата первой линии рекомендуется всем пациентам с подагрой с нормальной функцией почек [84, 148, 150, 217, 218].",
+      "uur": "А",
+      "udd": 1
+    },
+    "gout_febuxostat": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об альтернативной уратснижающей терапии",
+      "quote": "Пациентам с неэффективностью аллопуринола** (недостижение целевого уровня МК при применении максимальных доз) в качестве альтернативы рекомендуется назначение фебуксостата в дозе 80-120 мг в сутки или #40 мг/сутки [82, 147,149, 230 - 235].",
+      "uur": "A",
+      "udd": 1
+    },
+    "gout_flare_colchicine": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о лечении острого артрита",
+      "quote": "Рекомендуется всем пациентам в качестве первой линии терапии острого артрита назначать колхицин, НПВП или ГК [71, 85, 146, 147, 159, 160-163].",
+      "uur": "B",
+      "udd": 1
+    },
+    "gout_flare_nsaid": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о лечении острого артрита",
+      "quote": "Рекомендуется всем пациентам в качестве первой линии терапии острого артрита назначать колхицин, НПВП или ГК [71, 85, 146, 147, 159, 160-163].",
+      "uur": "B",
+      "udd": 1
+    },
+    "gout_flare_glucocorticoid": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о лечении острого артрита",
+      "quote": "Рекомендуется всем пациентам в качестве первой линии терапии острого артрита назначать колхицин, НПВП или ГК [71, 85, 146, 147, 159, 160-163].",
+      "uur": "B",
+      "udd": 1
+    },
+    "gout_colchicine_liver": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Примечание о функции печени",
+      "quote": "При сниженной функции печени принимать колхицин не рекомендуется [180, 183, 184].",
+      "uur": "С",
+      "udd": 3
+    },
+    "gout_urate_monitoring": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о контроле мочевой кислоты",
+      "quote": "Рекомендуется регулярный, не реже 1 раза в 6 месяцев, контроль уровня МК в крови — исследование уровня мочевой кислоты в крови — при достижении целевого уровня МК и подобранной УСТ [147, 250].",
+      "uur": "С",
+      "udd": 5
+    },
+    "gout_alcohol": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Рекомендации об образе жизни",
+      "quote": "Всем пациентам с подагрой рекомендуется ограничение употребления алкоголя [46, 29, 290].",
+      "uur": "В",
+      "udd": 2
+    },
+    "gout_weight": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Рекомендации об образе жизни",
+      "quote": "Снижение веса рекомендуется для всех пациентов с подагрой и ожирением или избыточной массой [71, 82, 296 – 298].",
+      "uur": "В",
+      "udd": 3
+    },
+    "af_doac_first": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Профилактика инсульта, первая линия антикоагуляции",
+      "quote": "Пациентам с ФП (за исключением пациентов с механическими протезами клапанов сердца или митральным стенозом умеренной/тяжелой степени), не получавшим ранее антикоагулянтную терапию, в качестве препаратов первой линии рекомендовано назначение апиксабана**, или дабигатрана этексилата**, или ривароксабана** или эдоксабана (при отсутствии противопоказаний к их назначению) [61-63, 104-108].",
+      "uur": "А",
+      "udd": 1
+    },
+    "af_vka_valvular": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об антикоагуляции при клапанной патологии",
+      "quote": "Пациентам с ФП и митральным стенозом умеренной или тяжелой степени, либо с механическим протезом клапана сердца с целью профилактики ТЭО рекомендованы только АВК [61-63, 114–120].",
+      "uur": "В",
+      "udd": 2
+    },
+    "af_doac_valvular": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об антикоагуляции при клапанной патологии",
+      "quote": "Пациентам с ФП и митральным стенозом умеренной или тяжелой степени, либо с механическим протезом клапана сердца с целью профилактики ТЭО рекомендованы только АВК [61-63, 114–120].",
+      "uur": "В",
+      "udd": 2
+    },
+    "af_antiplatelet_stroke": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о препаратах для профилактики тромбоэмболии",
+      "quote": "Антитромбоцитарные препараты (ацетилсалициловая кислота**, клопидогрел**) не рекомендованы для профилактики инсульта и системных эмболий у пациентов с ФП [82, 85, 112].",
+      "uur": "В",
+      "udd": 1
+    },
+    "af_vka_inr": {
+      "upstream_section": "doc_5",
+      "section": "5. Профилактика",
+      "locator": "Комментарий о целевых значениях МНО",
+      "quote": "Целевые значения МНО для пациентов, получающих монотерапию АВК, составляют 2,0–3,0."
+    },
+    "af_ablation_rehab": {
+      "upstream_section": "doc_4",
+      "section": "4. Реабилитация",
+      "locator": "Абзац о реабилитации после аблации",
+      "quote": "Пациентам, перенесшим успешную катетерную аблацию, рекомендовано проведение междисциплинарных кардиореабилитационных программ, продолжительностью от 3 до 12 месяцев, включающих физические упражнения (в том числе занятия йогой), образовательные и психологические консультации с целью повышения физической работоспособности, повышения ФВ ЛЖ, уменьшения ЧСС в покое и снижения уровня тревоги [546-549].",
+      "uur": "В",
+      "udd": 2
+    },
+    "af_stable_cad_oac": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о стабильной ИБС и ФП",
+      "quote": "Пациентам со стабильной ИБС, получающим консервативное лечение, сопутствующей ФП и высоким риском ТЭО рекомендована монотерапия пероральным антикоагулянтом [164, 220, 221].",
+      "uur": "В",
+      "udd": 2
+    },
+    "lipids_add_ezetimibe": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о добавлении эзетимиба",
+      "quote": "Пациентам, не достигшим целевого уровня ХС ЛНП на фоне максимально переносимых доз статина, рекомендуется комбинированная терапия статином с эзетимибом предпочтительно в одной таблетке (зарегистрированы розувастатин+эзетимиб и аторвастатин+эзетимиб) [38].",
+      "uur": "А",
+      "udd": 2
+    },
+    "lipids_dialysis_start": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о диализ-зависимой ХБП",
+      "quote": "У пациентов c диализ-зависимой ХБП и не имеющих атеросклеротических ССЗ, не рекомендуется начало терапии статином [99, 100]",
+      "uur": "А",
+      "udd": 2
+    },
+    "lipids_diet": {
+      "upstream_section": "doc_5",
+      "section": "5. Профилактика",
+      "locator": "Подраздел о питании",
+      "quote": "Для снижения риска ССЗ рекомендовано использование cредиземноморской диеты и ее аналогов [46], замена насыщенных жиров на ненасыщенные [180] и ограничение употребления соли [181].",
+      "uur": "B",
+      "udd": 1
+    },
+    "lipids_smoking": {
+      "upstream_section": "doc_5",
+      "section": "5. Профилактика",
+      "locator": "Подраздел о прекращении курения",
+      "quote": "Отказ от курения рекомендован вне зависимости от набора веса, так как прибавка в весе не уменьшает пользы прекращения курения для АССЗ [176].",
+      "uur": "B",
+      "udd": 3
+    },
+    "cad_aspirin": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об антиагрегантной терапии стабильной ИБС",
+      "quote": "EOK III C (УУР C, УДД 5) 3.1.2.2 Лечение, направленное на профилактику сердечно-сосудистых осложнений Антитромботическая терапия Для профилактики ССО всем пациентам со стабильной ИБС в качестве ингибитора агрегации тромбоцитов рекомендуется назначение ацетилсалициловой кислоты (АСК)** в дозе 75–100 мг в сутки [86].",
+      "uur": "А",
+      "udd": 1
+    },
+    "cad_aspirin_dose": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об антиагрегантной терапии стабильной ИБС",
+      "quote": "EOK III C (УУР C, УДД 5) 3.1.2.2 Лечение, направленное на профилактику сердечно-сосудистых осложнений Антитромботическая терапия Для профилактики ССО всем пациентам со стабильной ИБС в качестве ингибитора агрегации тромбоцитов рекомендуется назначение ацетилсалициловой кислоты (АСК)** в дозе 75–100 мг в сутки [86].",
+      "uur": "А",
+      "udd": 1
+    },
+    "cad_clopidogrel": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о клопидогреле",
+      "quote": "При непереносимости АСК** для профилактики ССО в качестве альтернативного ингибитора агрегации тромбоцитов пациентам со стабильной ИБС рекомендуется назначить клопидогрел** в дозе 75 мг в сутки [91].",
+      "uur": "А",
+      "udd": 2
+    },
+    "cad_clopidogrel_dose": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о клопидогреле",
+      "quote": "При непереносимости АСК** для профилактики ССО в качестве альтернативного ингибитора агрегации тромбоцитов пациентам со стабильной ИБС рекомендуется назначить клопидогрел** в дозе 75 мг в сутки [91].",
+      "uur": "А",
+      "udd": 2
+    },
+    "cad_nitrates_relief": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о купировании стенокардии",
+      "quote": "Для устранения непосредственно приступа стабильной стенокардии (обезболивания) рекомендуется назначить органические нитраты короткого действия (нитроглицерин**, изосорбида динитрат**) [21].",
+      "uur": "С",
+      "udd": 5
+    },
+    "cad_smoking": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац об образе жизни",
+      "quote": "Курящим пациентам настоятельно рекомендуется отказ от курения при помощи не только изменения поведенческой стратегии, но также использования фармакологической поддержки; избегать пассивного курения [21].",
+      "uur": "C",
+      "udd": 5
+    },
+    "cad_rehab": {
+      "upstream_section": "doc_4",
+      "section": "4. Реабилитация",
+      "locator": "Абзац о программе реабилитации",
+      "quote": "После определения индивидуальной переносимости физической нагрузки и оценки связанного с ней риска рекомендуется разработать программу реабилитации, включающую регулярные аэробные физические нагрузки умеренной интенсивности по 30–60 минут как минимум 5 дней в неделю."
+    },
+    "cad_influenza": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о профилактике гриппа",
+      "quote": "Рекомендована ежегодная вакцинация против гриппа пациентов с ИБС, особенно у пожилых пациентов для снижения риска ССО и улучшения качества жизни [21].",
+      "uur": "С",
+      "udd": 5
+    },
+    "copd_smoking": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Подраздел об отказе от курения",
+      "quote": "Всем пациентам с ХОБЛ рекомендуется отказ от курения [38, 39].",
+      "uur": "С",
+      "udd": 4
+    },
+    "copd_influenza": {
+      "upstream_section": "doc_5",
+      "section": "5. Профилактика",
+      "locator": "Абзац о профилактике обострений",
+      "quote": "Всем пациентам с ХОБЛ с целью уменьшения риска обострений рекомендуется ежегодная вакцинация против гриппа [123].",
+      "uur": "А",
+      "udd": 1
+    },
+    "copd_pneumococcal": {
+      "upstream_section": "doc_5",
+      "section": "5. Профилактика",
+      "locator": "Абзац о профилактике пневмококковой инфекции",
+      "quote": "Пациентам с ХОБЛ рекомендуется вакцинация против пневмококковой инфекции [1, 193].",
+      "uur": "С",
+      "udd": 5
+    },
+    "copd_exercise": {
+      "upstream_section": "doc_4",
+      "section": "4. Реабилитация",
+      "locator": "Абзац о физических тренировках",
+      "quote": "пациентов с ХОБЛ рекомендуется включать в программу индивидуальные занятия лечебной физкультурой (физические тренировки) [183].",
+      "uur": "A",
+      "udd": 2
+    },
+    "copd_flare_bronchodilator": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о бронходилататорах при обострении",
+      "quote": "обострением ХОБЛ рекомендуется назначение ингаляционных бронходилататоров – КДБА (сальбутамол**, фенотерол) или КДАХ (ипратропия бромид**), либо фиксированную комбинацию КДБА/КДАХ [150, 151].",
+      "uur": "B",
+      "udd": 3
+    },
+    "copd_dual_initial": {
+      "upstream_section": "doc_3",
+      "section": "3. Лечение",
+      "locator": "Абзац о стартовой комбинированной терапии",
+      "quote": "Пациентам с ХОБЛ с выраженными симптомами в качестве стартовой терапии рекомендуется комбинирование бронходилататоров (препараты для лечения обструктивных заболеваний дыхательных путей) с разными механизмами действия с целью достижения большей бронходилатации и облегчения симптомов [79-81].",
+      "uur": "А",
+      "udd": 1
     }
   },
   "rules": [
@@ -1365,6 +1678,1003 @@
         ]
       ],
       "medication_phase": "start"
+    },
+    {
+      "id": "gout.first_line",
+      "source": "936_1",
+      "title": "Аллопуринол при идиопатической подагре и сохранённой функции почек",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_renal_function_normal",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_first_line"
+      ],
+      "alternatives": [
+        [
+          "allopurinol"
+        ]
+      ]
+    },
+    {
+      "id": "gout.febuxostat",
+      "source": "936_1",
+      "title": "Фебуксостат при неэффективности аллопуринола в максимальной дозе",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_allopurinol_max_dose_failed",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_febuxostat"
+      ],
+      "alternatives": [
+        [
+          "febuxostat"
+        ]
+      ]
+    },
+    {
+      "id": "gout.flare_colchicine",
+      "source": "936_1",
+      "title": "Колхицин при остром подагрическом артрите при подтверждённой применимости",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_active_flare",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.gout_colchicine_appropriate",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.gout_hepatic_impairment",
+            "value": false,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_flare_colchicine"
+      ],
+      "alternatives": [
+        [
+          "colchicine"
+        ]
+      ]
+    },
+    {
+      "id": "gout.flare_nsaid",
+      "source": "936_1",
+      "title": "НПВП при остром подагрическом артрите при подтверждённой применимости",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_active_flare",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.gout_nsaid_appropriate",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_flare_nsaid"
+      ],
+      "alternatives": [
+        [
+          "nsaid"
+        ]
+      ]
+    },
+    {
+      "id": "gout.flare_glucocorticoid",
+      "source": "936_1",
+      "title": "Глюкокортикоид при остром подагрическом артрите при подтверждённой применимости",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_active_flare",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.gout_glucocorticoid_appropriate",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_flare_glucocorticoid"
+      ],
+      "alternatives": [
+        [
+          "glucocorticoid"
+        ]
+      ]
+    },
+    {
+      "id": "gout.colchicine_liver",
+      "source": "936_1",
+      "title": "Ограничение колхицина при сниженной функции печени",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_hepatic_impairment",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_colchicine_liver"
+      ],
+      "alternatives": [
+        [
+          "colchicine"
+        ]
+      ]
+    },
+    {
+      "id": "gout.urate_monitoring",
+      "source": "936_1",
+      "title": "Контроль мочевой кислоты после подбора терапии и достижения цели",
+      "kind": "strategy",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_urate_goal_reached",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_urate_monitoring"
+      ]
+    },
+    {
+      "id": "gout.alcohol",
+      "source": "936_1",
+      "title": "Ограничение употребления алкоголя",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "gout_alcohol"
+      ]
+    },
+    {
+      "id": "gout.weight",
+      "source": "936_1",
+      "title": "Снижение массы тела при её избытке или ожирении",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.gout_overweight",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "gout_weight"
+      ]
+    },
+    {
+      "id": "af.doac_first",
+      "source": "382_2",
+      "title": "ПОАК в первой линии при подтверждённых показаниях и выполненных условиях",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_oac_indicated",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_oac_naive",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_doac_contraindications_absent",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "af_doac_first"
+      ],
+      "unless": {
+        "any": [
+          {
+            "field": "context.af_mechanical_valve",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_moderate_severe_mitral_stenosis",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "alternatives": [
+        [
+          "doac"
+        ]
+      ]
+    },
+    {
+      "id": "af.vka_valvular",
+      "source": "382_2",
+      "title": "Антагонист витамина К при механическом клапане или значимом митральном стенозе",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_oac_indicated",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "any": [
+              {
+                "field": "context.af_mechanical_valve",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "context.af_moderate_severe_mitral_stenosis",
+                "value": true,
+                "op": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "af_vka_valvular"
+      ],
+      "alternatives": [
+        [
+          "warfarin"
+        ]
+      ]
+    },
+    {
+      "id": "af.doac_valvular",
+      "source": "382_2",
+      "title": "Ограничение ПОАК при механическом клапане или значимом митральном стенозе",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_oac_indicated",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "any": [
+              {
+                "field": "context.af_mechanical_valve",
+                "value": true,
+                "op": "eq"
+              },
+              {
+                "field": "context.af_moderate_severe_mitral_stenosis",
+                "value": true,
+                "op": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        "af_doac_valvular"
+      ],
+      "alternatives": [
+        [
+          "doac"
+        ]
+      ]
+    },
+    {
+      "id": "af.antiplatelet_stroke",
+      "source": "382_2",
+      "title": "Антиагрегант как единственная профилактика инсульта при ФП",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_antiplatelet_only_for_stroke",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "af_antiplatelet_stroke"
+      ],
+      "alternatives": [
+        [
+          "antiplatelet"
+        ]
+      ]
+    },
+    {
+      "id": "af.vka_inr",
+      "source": "382_2",
+      "title": "Целевой диапазон МНО при подтверждённой монотерапии АВК",
+      "kind": "target",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_vka_monotherapy",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_mechanical_valve",
+            "value": false,
+            "op": "eq"
+          },
+          {
+            "field": "therapy.warfarin",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "af_vka_inr"
+      ],
+      "target": "inr",
+      "bounds": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "af.ablation_rehab",
+      "source": "382_2",
+      "title": "Кардиореабилитация после успешной катетерной аблации",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_successful_catheter_ablation",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "af_ablation_rehab"
+      ]
+    },
+    {
+      "id": "af.stable_cad_oac",
+      "source": "382_2",
+      "title": "Монотерапия антикоагулянтом при консервативном ведении стабильной ИБС и высоком риске ТЭО",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_stable_cad_conservative",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_high_embolic_risk",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_oac_indicated",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "af_stable_cad_oac"
+      ],
+      "unless": {
+        "any": [
+          {
+            "field": "context.af_mechanical_valve",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_moderate_severe_mitral_stenosis",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "alternatives": [
+        [
+          "warfarin"
+        ],
+        [
+          "doac"
+        ]
+      ]
+    },
+    {
+      "id": "lipids.add_ezetimibe",
+      "source": "752_1",
+      "title": "Статин с эзетимибом при недостижении цели на максимально переносимой дозе",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.lipid_statin_max_tolerated",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.lipid_ldl_goal_unmet",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "lipids_add_ezetimibe"
+      ],
+      "alternatives": [
+        [
+          "statin",
+          "ezetimibe"
+        ]
+      ]
+    },
+    {
+      "id": "lipids.dialysis_start",
+      "source": "752_1",
+      "title": "Ограничение начала статина при диализ-зависимой ХБП без АССЗ",
+      "kind": "avoid",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.lipid_dialysis_dependent",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.lipid_ascvd",
+            "value": false,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "lipids_dialysis_start"
+      ],
+      "medication_phase": "start",
+      "alternatives": [
+        [
+          "statin"
+        ]
+      ]
+    },
+    {
+      "id": "lipids.diet",
+      "source": "752_1",
+      "title": "Средиземноморский рацион и замена насыщенных жиров",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "lipids_diet"
+      ]
+    },
+    {
+      "id": "lipids.smoking",
+      "source": "752_1",
+      "title": "Отказ от курения для снижения сердечно-сосудистого риска",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_smoking",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "lipids_smoking"
+      ]
+    },
+    {
+      "id": "cad.aspirin",
+      "source": "155_2",
+      "title": "АСК при подтверждённом показании к антиагреганту и переносимости",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_secondary_prevention_antiplatelet",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_aspirin_tolerated",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_aspirin"
+      ],
+      "alternatives": [
+        [
+          "aspirin"
+        ]
+      ]
+    },
+    {
+      "id": "cad.aspirin_dose",
+      "source": "155_2",
+      "title": "Суточная доза АСК в рассматриваемой схеме стабильной ИБС",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_secondary_prevention_antiplatelet",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_aspirin_tolerated",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_aspirin_dose"
+      ],
+      "regimen": {
+        "ingredient": "aspirin",
+        "daily_mg_min": 75,
+        "daily_mg_max": 100
+      }
+    },
+    {
+      "id": "cad.clopidogrel",
+      "source": "155_2",
+      "title": "Клопидогрел при показании к антиагреганту и непереносимости АСК",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_secondary_prevention_antiplatelet",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_aspirin_tolerated",
+            "value": false,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_clopidogrel_suitable",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_clopidogrel"
+      ],
+      "alternatives": [
+        [
+          "clopidogrel"
+        ]
+      ]
+    },
+    {
+      "id": "cad.clopidogrel_dose",
+      "source": "155_2",
+      "title": "Суточная доза клопидогрела в схеме при непереносимости АСК",
+      "kind": "regimen",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_secondary_prevention_antiplatelet",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_aspirin_tolerated",
+            "value": false,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_clopidogrel_suitable",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_clopidogrel_dose"
+      ],
+      "regimen": {
+        "ingredient": "clopidogrel",
+        "daily_mg_min": 75,
+        "daily_mg_max": 75
+      }
+    },
+    {
+      "id": "cad.nitrates_relief",
+      "source": "155_2",
+      "title": "Короткодействующие нитраты для купирования приступа стабильной стенокардии",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_angina_relief_needed",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.cad_nitrates_suitable",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_nitrates_relief"
+      ],
+      "alternatives": [
+        [
+          "rapid_nitrate"
+        ]
+      ]
+    },
+    {
+      "id": "cad.smoking",
+      "source": "155_2",
+      "title": "Отказ от курения при стабильной ИБС",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_smoking",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_smoking"
+      ]
+    },
+    {
+      "id": "cad.rehab",
+      "source": "155_2",
+      "title": "Индивидуальная программа кардиореабилитации",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.cad_rehab_appropriate",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "cad_rehab"
+      ]
+    },
+    {
+      "id": "cad.influenza",
+      "source": "155_2",
+      "title": "Ежегодная вакцинация от гриппа при ИБС",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "cad_influenza"
+      ]
+    },
+    {
+      "id": "copd.smoking",
+      "source": "603_3",
+      "title": "Отказ от курения при ХОБЛ",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "copd_smoking"
+      ]
+    },
+    {
+      "id": "copd.influenza",
+      "source": "603_3",
+      "title": "Ежегодная вакцинация от гриппа при ХОБЛ",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "copd_influenza"
+      ]
+    },
+    {
+      "id": "copd.pneumococcal",
+      "source": "603_3",
+      "title": "Вакцинация от пневмококковой инфекции при ХОБЛ",
+      "kind": "lifestyle",
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "citations": [
+        "copd_pneumococcal"
+      ]
+    },
+    {
+      "id": "copd.exercise",
+      "source": "603_3",
+      "title": "Индивидуальная лечебная физкультура в программе реабилитации",
+      "kind": "lifestyle",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.copd_rehab_appropriate",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "copd_exercise"
+      ]
+    },
+    {
+      "id": "copd.flare_bronchodilator",
+      "source": "603_3",
+      "title": "Ингаляционные короткодействующие бронходилататоры при обострении ХОБЛ",
+      "kind": "consider",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.copd_active_exacerbation",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "copd_flare_bronchodilator"
+      ],
+      "alternatives": [
+        [
+          "short_copd_beta"
+        ],
+        [
+          "ipratropium"
+        ],
+        [
+          "short_copd_beta",
+          "ipratropium"
+        ]
+      ]
+    },
+    {
+      "id": "copd.dual_initial",
+      "source": "603_3",
+      "title": "Комбинация длительнодействующих бронходилататоров при подтверждённой стартовой тактике",
+      "kind": "recommend",
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.copd_initial_dual_bronchodilators",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      },
+      "citations": [
+        "copd_dual_initial"
+      ],
+      "alternatives": [
+        [
+          "long_beta_copd",
+          "long_muscarinic_copd"
+        ]
+      ]
     }
   ],
   "products": [
@@ -1651,6 +2961,484 @@
         "perindopril",
         "indapamide"
       ]
+    },
+    {
+      "id": "allopurinol",
+      "label": "Аллопуринол",
+      "aliases": [
+        "Аллопуринол-ЭГИС",
+        "allopurinol"
+      ],
+      "ingredients": [
+        "allopurinol"
+      ]
+    },
+    {
+      "id": "colchicine",
+      "label": "Колхицин",
+      "aliases": [
+        "Колхикум-Дисперт",
+        "colchicine"
+      ],
+      "ingredients": [
+        "colchicine"
+      ]
+    },
+    {
+      "id": "prednisolone",
+      "label": "Преднизолон",
+      "aliases": [
+        "prednisolone"
+      ],
+      "ingredients": [
+        "prednisolone"
+      ]
+    },
+    {
+      "id": "methylprednisolone",
+      "label": "Метилпреднизолон",
+      "aliases": [
+        "methylprednisolone"
+      ],
+      "ingredients": [
+        "methylprednisolone"
+      ]
+    },
+    {
+      "id": "naproxen",
+      "label": "Напроксен",
+      "aliases": [
+        "naproxen"
+      ],
+      "ingredients": [
+        "naproxen"
+      ]
+    },
+    {
+      "id": "ibuprofen",
+      "label": "Ибупрофен",
+      "aliases": [
+        "ibuprofen"
+      ],
+      "ingredients": [
+        "ibuprofen"
+      ]
+    },
+    {
+      "id": "diclofenac",
+      "label": "Диклофенак",
+      "aliases": [
+        "diclofenac"
+      ],
+      "ingredients": [
+        "diclofenac"
+      ]
+    },
+    {
+      "id": "clarithromycin",
+      "label": "Кларитромицин",
+      "aliases": [
+        "clarithromycin"
+      ],
+      "ingredients": [
+        "clarithromycin"
+      ]
+    },
+    {
+      "id": "cyclosporine",
+      "label": "Циклоспорин",
+      "aliases": [
+        "cyclosporine"
+      ],
+      "ingredients": [
+        "cyclosporine"
+      ]
+    },
+    {
+      "id": "ketoconazole",
+      "label": "Кетоконазол",
+      "aliases": [
+        "ketoconazole"
+      ],
+      "ingredients": [
+        "ketoconazole"
+      ]
+    },
+    {
+      "id": "apixaban",
+      "label": "Апиксабан",
+      "aliases": [
+        "Эликвис",
+        "apixaban"
+      ],
+      "ingredients": [
+        "apixaban"
+      ]
+    },
+    {
+      "id": "dabigatran",
+      "label": "Дабигатрана этексилат",
+      "aliases": [
+        "Дабигатран",
+        "Прадакса",
+        "dabigatran"
+      ],
+      "ingredients": [
+        "dabigatran"
+      ]
+    },
+    {
+      "id": "rivaroxaban",
+      "label": "Ривароксабан",
+      "aliases": [
+        "Ксарелто",
+        "rivaroxaban"
+      ],
+      "ingredients": [
+        "rivaroxaban"
+      ]
+    },
+    {
+      "id": "edoxaban",
+      "label": "Эдоксабан",
+      "aliases": [
+        "edoxaban"
+      ],
+      "ingredients": [
+        "edoxaban"
+      ]
+    },
+    {
+      "id": "warfarin",
+      "label": "Варфарин",
+      "aliases": [
+        "warfarin"
+      ],
+      "ingredients": [
+        "warfarin"
+      ]
+    },
+    {
+      "id": "aspirin",
+      "label": "Ацетилсалициловая кислота",
+      "aliases": [
+        "АСК",
+        "Аспирин",
+        "acetylsalicylic acid"
+      ],
+      "ingredients": [
+        "aspirin"
+      ]
+    },
+    {
+      "id": "clopidogrel",
+      "label": "Клопидогрел",
+      "aliases": [
+        "clopidogrel"
+      ],
+      "ingredients": [
+        "clopidogrel"
+      ]
+    },
+    {
+      "id": "rosuvastatin",
+      "label": "Розувастатин",
+      "aliases": [
+        "rosuvastatin"
+      ],
+      "ingredients": [
+        "rosuvastatin"
+      ]
+    },
+    {
+      "id": "simvastatin",
+      "label": "Симвастатин",
+      "aliases": [
+        "simvastatin"
+      ],
+      "ingredients": [
+        "simvastatin"
+      ]
+    },
+    {
+      "id": "ezetimibe",
+      "label": "Эзетимиб",
+      "aliases": [
+        "Эзетрол",
+        "ezetimibe"
+      ],
+      "ingredients": [
+        "ezetimibe"
+      ]
+    },
+    {
+      "id": "alirocumab",
+      "label": "Алирокумаб",
+      "aliases": [
+        "alirocumab"
+      ],
+      "ingredients": [
+        "alirocumab"
+      ]
+    },
+    {
+      "id": "evolocumab",
+      "label": "Эволокумаб",
+      "aliases": [
+        "evolocumab"
+      ],
+      "ingredients": [
+        "evolocumab"
+      ]
+    },
+    {
+      "id": "inclisiran",
+      "label": "Инклисиран",
+      "aliases": [
+        "inclisiran"
+      ],
+      "ingredients": [
+        "inclisiran"
+      ]
+    },
+    {
+      "id": "nitroglycerin",
+      "label": "Нитроглицерин",
+      "aliases": [
+        "nitroglycerin"
+      ],
+      "ingredients": [
+        "nitroglycerin"
+      ]
+    },
+    {
+      "id": "isosorbide_dinitrate",
+      "label": "Изосорбида динитрат",
+      "aliases": [
+        "Изосорбид динитрат",
+        "isosorbide dinitrate"
+      ],
+      "ingredients": [
+        "isosorbide_dinitrate"
+      ]
+    },
+    {
+      "id": "sildenafil",
+      "label": "Силденафил",
+      "aliases": [
+        "sildenafil"
+      ],
+      "ingredients": [
+        "sildenafil"
+      ]
+    },
+    {
+      "id": "tadalafil",
+      "label": "Тадалафил",
+      "aliases": [
+        "tadalafil"
+      ],
+      "ingredients": [
+        "tadalafil"
+      ]
+    },
+    {
+      "id": "vardenafil",
+      "label": "Варденафил",
+      "aliases": [
+        "vardenafil"
+      ],
+      "ingredients": [
+        "vardenafil"
+      ]
+    },
+    {
+      "id": "salbutamol",
+      "label": "Сальбутамол",
+      "aliases": [
+        "salbutamol"
+      ],
+      "ingredients": [
+        "salbutamol"
+      ]
+    },
+    {
+      "id": "fenoterol",
+      "label": "Фенотерол",
+      "aliases": [
+        "fenoterol"
+      ],
+      "ingredients": [
+        "fenoterol"
+      ]
+    },
+    {
+      "id": "ipratropium",
+      "label": "Ипратропия бромид",
+      "aliases": [
+        "Ипратропий",
+        "ipratropium"
+      ],
+      "ingredients": [
+        "ipratropium"
+      ]
+    },
+    {
+      "id": "tiotropium",
+      "label": "Тиотропия бромид",
+      "aliases": [
+        "Тиотропий",
+        "tiotropium"
+      ],
+      "ingredients": [
+        "tiotropium"
+      ]
+    },
+    {
+      "id": "formoterol",
+      "label": "Формотерол",
+      "aliases": [
+        "formoterol"
+      ],
+      "ingredients": [
+        "formoterol"
+      ]
+    },
+    {
+      "id": "indacaterol",
+      "label": "Индакатерол",
+      "aliases": [
+        "indacaterol"
+      ],
+      "ingredients": [
+        "indacaterol"
+      ]
+    },
+    {
+      "id": "umeclidinium",
+      "label": "Умеклидиния бромид",
+      "aliases": [
+        "Умеклидиний",
+        "umeclidinium"
+      ],
+      "ingredients": [
+        "umeclidinium"
+      ]
+    },
+    {
+      "id": "vilanterol",
+      "label": "Вилантерол",
+      "aliases": [
+        "vilanterol"
+      ],
+      "ingredients": [
+        "vilanterol"
+      ]
+    },
+    {
+      "id": "glycopyrronium",
+      "label": "Гликопиррония бромид",
+      "aliases": [
+        "Гликопирроний",
+        "glycopyrronium"
+      ],
+      "ingredients": [
+        "glycopyrronium"
+      ]
+    },
+    {
+      "id": "aclidinium",
+      "label": "Аклидиния бромид",
+      "aliases": [
+        "Аклидиний",
+        "aclidinium"
+      ],
+      "ingredients": [
+        "aclidinium"
+      ]
+    },
+    {
+      "id": "olodaterol",
+      "label": "Олодатерол",
+      "aliases": [
+        "olodaterol"
+      ],
+      "ingredients": [
+        "olodaterol"
+      ]
+    },
+    {
+      "id": "budesonide",
+      "label": "Будесонид",
+      "aliases": [
+        "budesonide"
+      ],
+      "ingredients": [
+        "budesonide"
+      ]
+    },
+    {
+      "id": "rosu_eze",
+      "label": "Розувастатин + эзетимиб",
+      "aliases": [],
+      "ingredients": [
+        "rosuvastatin",
+        "ezetimibe"
+      ]
+    },
+    {
+      "id": "ator_eze",
+      "label": "Аторвастатин + эзетимиб",
+      "aliases": [],
+      "ingredients": [
+        "atorvastatin",
+        "ezetimibe"
+      ]
+    },
+    {
+      "id": "feno_ipra",
+      "label": "Фенотерол + ипратропия бромид",
+      "aliases": [],
+      "ingredients": [
+        "fenoterol",
+        "ipratropium"
+      ]
+    },
+    {
+      "id": "ume_vil",
+      "label": "Умеклидиния бромид + вилантерол",
+      "aliases": [],
+      "ingredients": [
+        "umeclidinium",
+        "vilanterol"
+      ]
+    },
+    {
+      "id": "gly_ind",
+      "label": "Гликопиррония бромид + индакатерол",
+      "aliases": [],
+      "ingredients": [
+        "glycopyrronium",
+        "indacaterol"
+      ]
+    },
+    {
+      "id": "tio_olo",
+      "label": "Тиотропия бромид + олодатерол",
+      "aliases": [],
+      "ingredients": [
+        "tiotropium",
+        "olodaterol"
+      ]
+    },
+    {
+      "id": "acli_for",
+      "label": "Аклидиния бромид + формотерол",
+      "aliases": [],
+      "ingredients": [
+        "aclidinium",
+        "formoterol"
+      ]
     }
   ],
   "groups": {
@@ -1695,6 +3483,50 @@
       "valsartan",
       "telmisartan",
       "candesartan"
+    ],
+    "statin": [
+      "atorvastatin",
+      "rosuvastatin",
+      "simvastatin"
+    ],
+    "doac": [
+      "apixaban",
+      "dabigatran",
+      "rivaroxaban",
+      "edoxaban"
+    ],
+    "nsaid": [
+      "naproxen",
+      "ibuprofen",
+      "diclofenac"
+    ],
+    "glucocorticoid": [
+      "prednisolone",
+      "methylprednisolone"
+    ],
+    "antiplatelet": [
+      "aspirin",
+      "clopidogrel"
+    ],
+    "rapid_nitrate": [
+      "nitroglycerin",
+      "isosorbide_dinitrate"
+    ],
+    "short_copd_beta": [
+      "salbutamol",
+      "fenoterol"
+    ],
+    "long_beta_copd": [
+      "formoterol",
+      "indacaterol",
+      "vilanterol",
+      "olodaterol"
+    ],
+    "long_muscarinic_copd": [
+      "tiotropium",
+      "umeclidinium",
+      "glycopyrronium",
+      "aclidinium"
     ]
   },
   "component_names": {
@@ -1707,6 +3539,46 @@
     "raas_inhibitor": "Ингибитор РААС",
     "metformin": "Метформин",
     "dapagliflozin": "Дапаглифлозин",
-    "empagliflozin": "Эмпаглифлозин"
+    "empagliflozin": "Эмпаглифлозин",
+    "allopurinol": "Аллопуринол",
+    "colchicine": "Колхицин",
+    "prednisolone": "Преднизолон",
+    "methylprednisolone": "Метилпреднизолон",
+    "naproxen": "Напроксен",
+    "ibuprofen": "Ибупрофен",
+    "diclofenac": "Диклофенак",
+    "clarithromycin": "Кларитромицин",
+    "cyclosporine": "Циклоспорин",
+    "ketoconazole": "Кетоконазол",
+    "apixaban": "Апиксабан",
+    "dabigatran": "Дабигатрана этексилат",
+    "rivaroxaban": "Ривароксабан",
+    "edoxaban": "Эдоксабан",
+    "warfarin": "Варфарин",
+    "aspirin": "Ацетилсалициловая кислота",
+    "clopidogrel": "Клопидогрел",
+    "rosuvastatin": "Розувастатин",
+    "simvastatin": "Симвастатин",
+    "ezetimibe": "Эзетимиб",
+    "alirocumab": "Алирокумаб",
+    "evolocumab": "Эволокумаб",
+    "inclisiran": "Инклисиран",
+    "nitroglycerin": "Нитроглицерин",
+    "isosorbide_dinitrate": "Изосорбида динитрат",
+    "sildenafil": "Силденафил",
+    "tadalafil": "Тадалафил",
+    "vardenafil": "Варденафил",
+    "salbutamol": "Сальбутамол",
+    "fenoterol": "Фенотерол",
+    "ipratropium": "Ипратропия бромид",
+    "tiotropium": "Тиотропия бромид",
+    "formoterol": "Формотерол",
+    "indacaterol": "Индакатерол",
+    "umeclidinium": "Умеклидиния бромид",
+    "vilanterol": "Вилантерол",
+    "glycopyrronium": "Гликопиррония бромид",
+    "aclidinium": "Аклидиния бромид",
+    "olodaterol": "Олодатерол",
+    "budesonide": "Будесонид"
   }
 }

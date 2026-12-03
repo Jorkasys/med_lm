@@ -174,6 +174,20 @@ async function therapyScenario(page) {
   await page.getByText("Сиофор 500",{exact:true}).first().waitFor();
 }
 
+async function goutExample(page) {
+  await open(page);
+  await page.getByText("Дополнительно",{exact:true}).click();
+  await page.getByRole("button",{name:"Учебный пример с подагрой",exact:true}).click();
+  await page.locator("#step-list").getByRole("button",{name:/Проверка данных/}).click();
+  const result = await submit(page);
+  assert.ok(result.output.coverage.some(item=>item.source_id==="936_1"));
+  assert.equal(result.output.medications[0].indication_status,"supported");
+  const pair = page.locator("#therapy").getByRole("heading",{name:"Кларитромицин + Колхицин",exact:true});
+  await pair.waitFor();
+  await pair.locator("..").getByText("Показать фрагмент КР",{exact:true}).click();
+  await pair.locator("..").getByText(/повышают уровень колхицина/).waitFor();
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.VERDICT_CHROME || undefined});
   try {
@@ -200,12 +214,14 @@ async function main() {
     await clarify(page,fixture);
     await failureAndEmpty(page);
     await therapyScenario(page);
+    await goutExample(page);
     const mobile = await browser.newContext({...devices["iPhone 13"],acceptDownloads:true});
     const phone = await mobile.newPage();
     const phoneReport = await example(phone,fixture);
     assert.deepEqual(phoneReport.output,desktop.output);
     await fromDocuments(phone);
     await therapyScenario(phone);
+    await goutExample(phone);
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:800});
       await open(page);

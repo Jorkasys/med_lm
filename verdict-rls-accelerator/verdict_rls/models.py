@@ -48,6 +48,40 @@ class Context(Input):
     sglt2_contraindications_reviewed_absent: bool | None = None
     raas_contraindications_reviewed_absent: bool | None = None
 
+    gout_renal_function_normal: bool | None = None
+    gout_allopurinol_max_dose_failed: bool | None = None
+    gout_active_flare: bool | None = None
+    gout_colchicine_appropriate: bool | None = None
+    gout_nsaid_appropriate: bool | None = None
+    gout_glucocorticoid_appropriate: bool | None = None
+    gout_hepatic_impairment: bool | None = None
+    gout_overweight: bool | None = None
+    gout_urate_goal_reached: bool | None = None
+    af_oac_indicated: bool | None = None
+    af_oac_naive: bool | None = None
+    af_doac_contraindications_absent: bool | None = None
+    af_mechanical_valve: bool | None = None
+    af_moderate_severe_mitral_stenosis: bool | None = None
+    af_antiplatelet_only_for_stroke: bool | None = None
+    af_successful_catheter_ablation: bool | None = None
+    af_stable_cad_conservative: bool | None = None
+    af_high_embolic_risk: bool | None = None
+    af_vka_monotherapy: bool | None = None
+    lipid_statin_max_tolerated: bool | None = None
+    lipid_ldl_goal_unmet: bool | None = None
+    lipid_dialysis_dependent: bool | None = None
+    lipid_ascvd: bool | None = None
+    cad_secondary_prevention_antiplatelet: bool | None = None
+    cad_aspirin_tolerated: bool | None = None
+    cad_clopidogrel_suitable: bool | None = None
+    cad_angina_relief_needed: bool | None = None
+    cad_nitrates_suitable: bool | None = None
+    cad_smoking: bool | None = None
+    cad_rehab_appropriate: bool | None = None
+    copd_active_exacerbation: bool | None = None
+    copd_initial_dual_bronchodilators: bool | None = None
+    copd_rehab_appropriate: bool | None = None
+
 
 class Dose(Input):
     amount: Positive

@@ -1,0 +1,24 @@
+
+{
+  "patient": {
+    "case_id": "demo-gout",
+    "age_years": 62,
+    "sex": "male",
+    "diagnoses": [{"icd10": "M10.0"}],
+    "diagnoses_complete": true,
+    "context": {
+      "gout_renal_function_normal": false,
+      "gout_allopurinol_max_dose_failed": true,
+      "gout_active_flare": false,
+      "gout_hepatic_impairment": false,
+      "gout_overweight": true,
+      "gout_urate_goal_reached": true
+    },
+    "medication_list_complete": true,
+    "medications": [
+      {"id": "urate", "name": "Фебуксостат"},
+      {"id": "colchicine", "name": "Колхицин"},
+      {"id": "antibiotic", "name": "Кларитромицин"}
+    ]
+  }
+}

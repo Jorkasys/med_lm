@@ -76,8 +76,8 @@ export function renderTherapy(value, helpers) {
   const section = node("section", "", "report-section therapy-section");
   section.id = "therapy";
   section.append(node("h3", "Взаимодействия и дублирование", "section-title"));
-  if (value.clinical_review === "prototype") {
-    section.append(node("p", "Пилотный набор связей по выбранным фрагментам КР.", "notes"));
+  if (value.therapy_version) {
+    section.append(node("p", "Снимок взаимодействий " + value.therapy_version + " · оценка по сохранённым фрагментам.", "notes"));
   }
   if (!value.therapy_version) section.append(node("p", "Для выбранной версии КР граф взаимодействий не установлен.", "notes"));
   if (!value.medication_list_complete || value.unresolved_medications.length) {

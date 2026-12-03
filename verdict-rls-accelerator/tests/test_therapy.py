@@ -20,7 +20,7 @@ from verdict_rls.therapy import Interaction, extended_analysis, select_therapy, 
 from verdict_rls.workbench import Draft, compare_revision, graph_candidates, preview
 
 URL = "/api/v1/analyses/extended"
-BASE = read_catalog(ROOT / "data" / "catalog.json")
+BASE = read_catalog(ROOT / "data" / "versions" / "2026.12-pilot.3.json")
 DIGEST = "fc53b35f9a76804c3ca6ce7580da1980f606efe9d95e36816f7f1df3eb41ab00"
 THERAPY, GRAPH_DIGEST = select_therapy(BASE, DIGEST)
 DEMO = json.loads((ROOT / "examples/therapy.json").read_bytes())
@@ -31,7 +31,7 @@ class TherapyAcceptance(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name)
-        self.client = TestClient(create_app(self.path / "clinical.sqlite3", self.path / "ref.sqlite3"))
+        self.client = TestClient(create_app(self.path / "clinical.sqlite3", self.path / "ref.sqlite3", seed=BASE))
         self.client.__enter__()
 
     def tearDown(self):

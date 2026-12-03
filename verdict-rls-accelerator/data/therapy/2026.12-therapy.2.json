@@ -1,0 +1,512 @@
+{
+  "version": "2026.12-therapy.2",
+  "compatible_sha256": "743785de41aed484d827762f35a563c4aef5469d4746d645511a8fa6a54c738b",
+  "review": "prototype",
+  "sources": [
+    {
+      "id": "62_3",
+      "edition": "2024",
+      "title": "Артериальная гипертензия у взрослых",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/62_3",
+      "sha256": "946ed84e8a7490904cf3b49889e0b6a9e6d5c1f3edee25da689bdfb6994625b2",
+      "kind": "guideline"
+    },
+    {
+      "id": "290_2",
+      "edition": "2022",
+      "title": "Сахарный диабет 2 типа у взрослых",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/290_2",
+      "sha256": "4c3764930658b19d97fd48186a99f9d18e36d25488ae95ca15b6513afffe9b1d",
+      "kind": "guideline"
+    },
+    {
+      "id": "469_3",
+      "edition": "2024",
+      "title": "Хроническая болезнь почек (ХБП)",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/469_3",
+      "sha256": "a634ae88e01dfe3d94fea9fcb6dead9fe040d220aad381060c60049869231136",
+      "kind": "guideline"
+    },
+    {
+      "id": "156_2",
+      "edition": "2024",
+      "title": "Хроническая сердечная недостаточность",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/156_2",
+      "sha256": "c7950796db654ddbd953d411e9a521245bb1985f876bad4cda57587298d9982e",
+      "kind": "guideline"
+    },
+    {
+      "id": "siofor_500",
+      "edition": "2005",
+      "title": "Инструкция Сиофор 500",
+      "url": "https://www.rlsnet.ru/drugs/siofor-500-6768",
+      "sha256": "497d0516c7d7ce3421494e3e5623533d08ff7824232454dec694f9aa04fe80b9",
+      "kind": "instruction"
+    },
+    {
+      "id": "glucophage_500",
+      "edition": "2017",
+      "title": "Инструкция Глюкофаж",
+      "url": "https://www.rlsnet.ru/drugs/glyukofaz-21904",
+      "sha256": "971c2f814daf6500b93b470e4669acf92379f71ceeb4299c5ed2d33230d04f7e",
+      "kind": "instruction"
+    },
+    {
+      "id": "936_1",
+      "edition": "2025",
+      "title": "Идиопатическая подагра",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/936_1",
+      "sha256": "b1e4baa5e7b72d76e765aab75cd60205bb6c4a45e12c146fb5e082ede81586f4",
+      "kind": "guideline"
+    },
+    {
+      "id": "155_2",
+      "edition": "2024",
+      "title": "Стабильная ишемическая болезнь сердца",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/155_2",
+      "sha256": "72c4d764b14d0ad1072b86b3b9548d1bd5e8f3acfd2585b3c6d7d26975e6267f",
+      "kind": "guideline"
+    },
+    {
+      "id": "382_2",
+      "edition": "2025",
+      "title": "Фибрилляция и трепетание предсердий",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/382_2",
+      "sha256": "2565e4fffb42b1326caf701b2e3fd0898a35dfc71fc2e3592324c8823f6da132",
+      "kind": "guideline"
+    },
+    {
+      "id": "752_1",
+      "edition": "2023",
+      "title": "Нарушения липидного обмена",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/752_1",
+      "sha256": "87ec0bd1a6d007d6d507ec853fab252b878bb846a1c12e2e668f8bdd16ad2711",
+      "kind": "guideline"
+    },
+    {
+      "id": "603_3",
+      "edition": "2024",
+      "title": "Хроническая обструктивная болезнь легких",
+      "url": "https://cr.minzdrav.gov.ru/view-cr/603_3",
+      "sha256": "4df93e6cbdc7f778e4730b925dba49fb73d157d316809a20332294a5f7b32325",
+      "kind": "guideline"
+    }
+  ],
+  "products": [
+    {
+      "id": "sacubitril_valsartan",
+      "label": "Валсартан + сакубитрил",
+      "aliases": [
+        "Сакубитрил + валсартан",
+        "Сакубитрил/валсартан"
+      ],
+      "ingredients": [
+        "sacubitril",
+        "valsartan"
+      ]
+    },
+    {
+      "id": "siofor_500",
+      "label": "Сиофор 500",
+      "aliases": [
+        "Сиофор 500 мг",
+        "Siofor 500",
+        "Сиофор 500 mg"
+      ],
+      "ingredients": [
+        "metformin"
+      ],
+      "formulation": "immediate"
+    },
+    {
+      "id": "glucophage_500",
+      "label": "Глюкофаж 500",
+      "aliases": [
+        "Глюкофаж 500 мг",
+        "Glucophage 500"
+      ],
+      "ingredients": [
+        "metformin"
+      ],
+      "formulation": "immediate"
+    }
+  ],
+  "groups": {
+    "non_dhp": [
+      "diltiazem",
+      "verapamil"
+    ],
+    "pde5": [
+      "sildenafil",
+      "tadalafil",
+      "vardenafil"
+    ],
+    "colchicine_inhibitor": [
+      "clarithromycin",
+      "cyclosporine",
+      "verapamil",
+      "ketoconazole"
+    ]
+  },
+  "scope_notes": {
+    "469_3": "ХБП учтена в условии совместного тезиса по СД2 и ХБП. В выпуске нет прямого ребра из 469_3.",
+    "156_2": "Учитывается совместное присутствие в текущем списке. Интервал между отменой и началом сверяется по цитате.",
+    "936_1": "Пары с колхицином по тезису о повышении концентрации при совместном применении.",
+    "155_2": "Ограничение совместного назначения нитратов и ингибиторов ФДЭ-5.",
+    "382_2": "Сочетание перорального антикоагулянта с антиагрегантом при подтверждённом контексте консервативного ведения стабильной ИБС."
+  },
+  "interactions": [
+    {
+      "id": "ah.double_raas.graph",
+      "pair": [
+        "raas_inhibitor",
+        "raas_inhibitor"
+      ],
+      "title": "Ограничение сочетания двух ингибиторов РААС",
+      "effect": "Ограничение комбинации",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "I10"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "62_3",
+          "section": "3. Лечение",
+          "locator": "Абзац о запрещённых сочетаниях",
+          "text": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "quote": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "upstream_section": "doc_3"
+        }
+      ]
+    },
+    {
+      "id": "ah.beta_non_dhp",
+      "pair": [
+        "beta_blocker",
+        "non_dhp"
+      ],
+      "title": "Ограничение сочетания бета-блокатора с недигидропиридиновым антагонистом кальция",
+      "effect": "Ограничение комбинации",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "I10"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "62_3",
+          "section": "3. Лечение",
+          "locator": "Абзац о запрещённых сочетаниях",
+          "text": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "quote": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "upstream_section": "doc_3"
+        }
+      ]
+    },
+    {
+      "id": "ah.arni_acei",
+      "pair": [
+        "sacubitril",
+        "acei"
+      ],
+      "title": "Ограничение сочетания АРНИ с иАПФ",
+      "effect": "Риск ангионевротического отёка",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "I10"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "62_3",
+          "section": "3. Лечение",
+          "locator": "Абзац об АРНИ и иАПФ",
+          "text": "Совместное применение с ИАПФ может привести к увеличению риска возникновения отека Квинке и, следовательно, запрещено.",
+          "quote": "Совместное применение с ИАПФ может привести к увеличению риска возникновения отека Квинке и, следовательно, запрещено.",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "distinct_appointments": true
+    },
+    {
+      "id": "ah.arni_arb",
+      "pair": [
+        "sacubitril",
+        "arb"
+      ],
+      "title": "Ограничение сочетания АРНИ с дополнительным БРА",
+      "effect": "Ограничение комбинации",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "I10"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "62_3",
+          "section": "3. Лечение",
+          "locator": "Абзац о запрещённых сочетаниях",
+          "text": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "quote": "К запрещенным комбинациям относится комбинация двух иРААС, АРНИ+ИАПФ, АРНИ+БРА и ББ с недигидропиридиновым АК",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "distinct_appointments": true
+    },
+    {
+      "id": "dm.ckd_acei_arb",
+      "pair": [
+        "acei",
+        "arb"
+      ],
+      "title": "Ограничение сочетания иАПФ и БРА при СД2 и ХБП",
+      "effect": "Риск гиперкалиемии или острого почечного повреждения",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "E11",
+        "N18"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "290_2",
+          "section": "7. Дополнительная информация",
+          "locator": "Абзац о ведении СД2 с ХБП",
+          "text": "Не рекомендуется комбинированная терапия иАПФ и БРА пациентам с СД 2 и ХБП во избежание гиперкалиемии или острого почечного повреждения",
+          "quote": "Не рекомендуется комбинированная терапия иАПФ и БРА пациентам с СД 2 и ХБП во избежание гиперкалиемии или острого почечного повреждения",
+          "upstream_section": "doc_7"
+        }
+      ]
+    },
+    {
+      "id": "hf.arni_acei",
+      "pair": [
+        "sacubitril",
+        "acei"
+      ],
+      "title": "Ограничение сочетания АРНИ с иАПФ",
+      "effect": "Риск ангионевротического отёка",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "diagnoses": [
+        "I50"
+      ],
+      "when": {
+        "field": "age_years",
+        "op": "gte",
+        "value": 18
+      },
+      "evidence": [
+        {
+          "source": "156_2",
+          "section": "3. Лечение",
+          "locator": "Абзац о переводе с иАПФ на АРНИ",
+          "text": "Перевод на валсартан+сакубитрил** осуществляется не ранее чем через 36 часов после приема последней дозы иАПФ.",
+          "quote": "Перевод на валсартан+сакубитрил** осуществляется не ранее чем через 36 часов после приема последней дозы иАПФ.",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "distinct_appointments": true
+    },
+    {
+      "id": "gout.colchicine_inhibitors",
+      "pair": [
+        "colchicine_inhibitor",
+        "colchicine"
+      ],
+      "title": "Сочетание колхицина с указанными ингибиторами его метаболизма",
+      "effect": "Повышение концентрации колхицина",
+      "direction": "left_to_right",
+      "severity": "caution",
+      "evidence": [
+        {
+          "source": "936_1",
+          "section": "3. Лечение",
+          "locator": "Комментарий о метаболизме и взаимодействиях колхицина",
+          "text": "Несколько часто назначаемых ингибиторов P-гликопротеина/CYP3A4, таких как циклоспорин**, кларитромицин**, верапамил** или кетоконазол, повышают уровень колхицина в плазме и вызывают у пациентов с повышенным риском серьезные побочные эффекты [176, 177].",
+          "quote": "Несколько часто назначаемых ингибиторов P-гликопротеина/CYP3A4, таких как циклоспорин**, кларитромицин**, верапамил** или кетоконазол, повышают уровень колхицина в плазме и вызывают у пациентов с повышенным риском серьезные побочные эффекты [176, 177].",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "diagnoses": [
+        "M10.0"
+      ],
+      "when": {
+        "field": "age_years",
+        "value": 18,
+        "op": "gte"
+      },
+      "effect_change": "increases"
+    },
+    {
+      "id": "cad.nitrate_pde5",
+      "pair": [
+        "rapid_nitrate",
+        "pde5"
+      ],
+      "title": "Ограничение совместного применения нитратов с ингибиторами ФДЭ-5",
+      "effect": "Ограничение сочетания",
+      "direction": "unspecified",
+      "severity": "avoid",
+      "evidence": [
+        {
+          "source": "155_2",
+          "section": "3. Лечение",
+          "locator": "Абзац об ограничениях органических нитратов",
+          "text": "Нитраты противопоказаны при гипертрофической кардиомиопатии с обструкцией выносящего тракта [239], тяжелом аортальном стенозе, при совместном назначении с ингибиторами фосфодиэстеразы 5 типа",
+          "quote": "Нитраты противопоказаны при гипертрофической кардиомиопатии с обструкцией выносящего тракта [239], тяжелом аортальном стенозе, при совместном назначении с ингибиторами фосфодиэстеразы 5 типа",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "icd",
+            "value": [
+              "I20.8",
+              "I20.9",
+              "I25.1",
+              "I25.2",
+              "I25.6",
+              "I25.8",
+              "I25.9"
+            ],
+            "op": "in"
+          }
+        ]
+      }
+    },
+    {
+      "id": "af.cad_antithrombotic",
+      "pair": [
+        "doac",
+        "antiplatelet"
+      ],
+      "title": "Сверьте основание сочетания антикоагулянта и антиагреганта при стабильной ИБС и ФП",
+      "effect": "В этом сценарии КР описывает монотерапию антикоагулянтом",
+      "direction": "unspecified",
+      "severity": "caution",
+      "evidence": [
+        {
+          "source": "382_2",
+          "section": "3. Лечение",
+          "locator": "Абзац о консервативном лечении стабильной ИБС при ФП",
+          "text": "Пациентам со стабильной ИБС, получающим консервативное лечение, сопутствующей ФП и высоким риском ТЭО рекомендована монотерапия пероральным антикоагулянтом",
+          "quote": "Пациентам со стабильной ИБС, получающим консервативное лечение, сопутствующей ФП и высоким риском ТЭО рекомендована монотерапия пероральным антикоагулянтом",
+          "upstream_section": "doc_3"
+        }
+      ],
+      "diagnoses": [
+        "I48"
+      ],
+      "when": {
+        "all": [
+          {
+            "field": "age_years",
+            "value": 18,
+            "op": "gte"
+          },
+          {
+            "field": "context.af_stable_cad_conservative",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_high_embolic_risk",
+            "value": true,
+            "op": "eq"
+          },
+          {
+            "field": "context.af_oac_indicated",
+            "value": true,
+            "op": "eq"
+          }
+        ]
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "product": "siofor_500",
+      "form": "film_coated_tablet",
+      "route": "oral",
+      "release": "immediate",
+      "strength_mg": {
+        "metformin": 500
+      },
+      "evidence": [
+        {
+          "source": "siofor_500",
+          "section": "Состав",
+          "locator": "Строка о содержании метформина",
+          "text": "метформина гидрохлорид 500 мг",
+          "quote": "метформина гидрохлорид 500 мг"
+        },
+        {
+          "source": "siofor_500",
+          "section": "Способ применения и дозы",
+          "locator": "Первый абзац",
+          "text": "Внутрь, до еды, не разжевыва",
+          "quote": "Внутрь, до еды, не разжевыва"
+        }
+      ]
+    },
+    {
+      "product": "glucophage_500",
+      "form": "film_coated_tablet",
+      "route": "oral",
+      "release": "immediate",
+      "strength_mg": {
+        "metformin": 500
+      },
+      "evidence": [
+        {
+          "source": "glucophage_500",
+          "section": "Состав",
+          "locator": "Строка о содержании метформина",
+          "text": "метформина гидрохлорид 500/850/1000 мг",
+          "quote": "метформина гидрохлорид 500/850/1000 мг"
+        },
+        {
+          "source": "glucophage_500",
+          "section": "Способ применения и дозы",
+          "locator": "Первый абзац",
+          "text": "Внутрь. Взрослые Монотерапия",
+          "quote": "Внутрь. Взрослые Монотерапия"
+        }
+      ]
+    }
+  ],
+  "compatibility_sha256": "27a5ecd3562c91c05e253172153f5c5b114069a3010f7781d8da8a27aa99061d"
+}

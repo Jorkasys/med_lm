@@ -14,6 +14,8 @@ const steps = [
 const diagnoses = {
   I10: "Артериальная гипертензия", "E11.9": "Сахарный диабет 2 типа",
   "N18.9": "Хроническая болезнь почек", "I50.9": "Сердечная недостаточность",
+  "M10.0": "Идиопатическая подагра", "I48.9": "Фибрилляция или трепетание предсердий",
+  "E78.0": "Гиперхолестеринемия", "I25.1": "Стабильная ишемическая болезнь сердца", "J44.9": "ХОБЛ",
 };
 const indicators = {
   egfr: ["рСКФ — функция почек", "mL/min/1.73m2", "lab", "Ищите строку «рСКФ», «СКФ» или «eGFR» в анализе."],
@@ -24,6 +26,8 @@ const indicators = {
   hba1c: ["Гликированный гемоглобин", "%", "lab", "Ищите строку «HbA1c» в бланке анализа."],
   uacr: ["Альбумин / креатинин мочи", "mg/mmol", "lab", "Перенесите значение вместе с единицей из бланка."],
   potassium: ["Калий", "mmol/L", "lab", "Ищите «Калий» или «K» в биохимическом анализе."],
+  inr: ["МНО", "ratio", "lab", "Ищите «МНО» или «INR» в коагулограмме. Это отношение без размерности."],
+  ldl_c: ["Холестерин ЛНП", "mmol/L", "lab", "Ищите «ХС ЛНП» или «LDL» в бланке липидограммы."],
 };
 const contexts = {
   pregnant: "Беременность", breastfeeding: "Грудное вскармливание",
@@ -36,6 +40,52 @@ const contexts = {
   raas_contraindications_reviewed_absent: "Врач исключил противопоказания к иАПФ и БРА",
   stable_chronic_care: "Клинически стабильная сердечная недостаточность", difficult_to_control_bp: "Трудно контролируемое давление",
 };
+const contextGroups = [
+  {title:"Подагра", match:/^M10/, labels:{
+    gout_renal_function_normal:"Подтверждена нормальная функция почек",
+    gout_allopurinol_max_dose_failed:"Цель не достигнута на максимальной дозе аллопуринола",
+    gout_active_flare:"Сейчас есть острый подагрический артрит",
+    gout_colchicine_appropriate:"Врач подтвердил применимость колхицина при приступе",
+    gout_nsaid_appropriate:"Врач подтвердил применимость НПВП при приступе",
+    gout_glucocorticoid_appropriate:"Врач подтвердил применимость глюкокортикоидов при приступе",
+    gout_hepatic_impairment:"Функция печени снижена",
+    gout_overweight:"Избыточная масса тела или ожирение",
+    gout_urate_goal_reached:"Подобрана терапия и достигнута цель по мочевой кислоте",
+  }},
+  {title:"Фибрилляция и трепетание предсердий", match:/^I48/, labels:{
+    af_oac_indicated:"Врач подтвердил показание к пероральному антикоагулянту",
+    af_oac_naive:"Ранее антикоагулянты не применялись",
+    af_doac_contraindications_absent:"Врач исключил противопоказания к ПОАК",
+    af_mechanical_valve:"Есть механический протез клапана",
+    af_moderate_severe_mitral_stenosis:"Есть умеренный или тяжёлый митральный стеноз",
+    af_antiplatelet_only_for_stroke:"Антиагрегант назначен только для профилактики инсульта при ФП",
+    af_successful_catheter_ablation:"Проведена успешная катетерная аблация",
+    af_stable_cad_conservative:"Стабильную ИБС ведут консервативно",
+    af_high_embolic_risk:"Врач подтвердил высокий риск тромбоэмболии",
+    af_vka_monotherapy:"Указана монотерапия антагонистом витамина К",
+  }},
+  {title:"Нарушения липидного обмена", match:/^E78/, labels:{
+    lipid_statin_max_tolerated:"Пациент получает максимально переносимую дозу статина",
+    lipid_ldl_goal_unmet:"Индивидуальная цель по ХС ЛНП не достигнута",
+    lipid_dialysis_dependent:"Пациент получает диализ по поводу ХБП",
+    lipid_ascvd:"Есть атеросклеротическое сердечно-сосудистое заболевание",
+  }},
+  {title:"Стабильная ИБС", match:/^(I20|I25|E78)/, labels:{
+    cad_secondary_prevention_antiplatelet:"Врач подтвердил отдельное показание к антиагреганту",
+    cad_aspirin_tolerated:"АСК допустима и переносится",
+    cad_clopidogrel_suitable:"Клопидогрел подходит по оценке врача",
+    cad_angina_relief_needed:"Нужно средство для купирования приступа стенокардии",
+    cad_nitrates_suitable:"Врач исключил противопоказания к нитратам",
+    cad_smoking:"Пациент курит",
+    cad_rehab_appropriate:"Оценена допустимость кардиореабилитации",
+  }},
+  {title:"ХОБЛ", match:/^J44/, labels:{
+    copd_active_exacerbation:"Врач подтвердил обострение ХОБЛ",
+    copd_initial_dual_bronchodilators:"Врач выбрал стартовую комбинацию при выраженных симптомах",
+    copd_rehab_appropriate:"Оценена допустимость реабилитации",
+  }},
+];
+const contextLabels = Object.assign({}, contexts, ...contextGroups.map(group => group.labels));
 const fields = {
   age_years: "Возраст, лет", sex: "Пол", as_of: "Дата анализа", diagnoses: "Диагнозы",
   medications: "Лекарства", "diagnosis.stage": "Стадия заболевания", "diagnosis.grade": "Степень заболевания",
@@ -458,12 +508,28 @@ function sections() {
     field(draftContext,"hba1c_target","Индивидуальный целевой HbA1c, %",{type:"number",attach}),
     field(draftContext,"allergies","Известные аллергии через запятую",{type:"labels",attach}),
     field(patient,"lifestyle_completed","Коды выполненных мер",{type:"labels"})));
+  const extra = contextGroups.map(group => {
+    const panel = detail(group.title, group);
+    panel.dataset.contextGroup = group.title;
+    panel.append(grid(...Object.entries(group.labels).map(([key,title]) =>
+      field(draftContext,key,title,{type:"boolean",values:labels,attach}))));
+    return panel;
+  });
+  const refreshGroupVisibility = () => {
+    for (const [index,panel] of extra.entries()) {
+      const group = contextGroups[index];
+      panel.hidden = !(patient.diagnoses ?? []).some(row => group.match.test(row.icd10 ?? "")) &&
+        !Object.keys(group.labels).some(key => draftContext[key] != null);
+    }
+  };
   const patientPanel = append(node("div"), grid(
     field(patient, "age_years", "Возраст, лет", {type:"number",placeholder:"Полных лет"}),
     field(patient, "sex", "Пол", {values:{"":"Не указан",female:"Женский",male:"Мужской",other:"Другой",unknown:"Неизвестен"}})),
     append(node("div", "", "form-section"), node("h3", "Диагнозы из выписки"),
       node("p", "Выберите предложенный диагноз или введите код из выписки. Сервис не определяет диагноз по симптомам.", "notes"),
-      rows(patient,"diagnoses","Диагноз",()=>({icd10:""}),diagnosisFields), completeness), advanced);
+      rows(patient,"diagnoses","Диагноз",()=>({icd10:""}),diagnosisFields), completeness), advanced, ...extra);
+  refreshGroupVisibility();
+  patientPanel.addEventListener("input", refreshGroupVisibility);
   const scope = {
     value: noMedications.has(patient) ? "none" :
       patient.medication_list_complete ? "complete" : patient.medications === undefined || patient.medications === null ? "" : "partial",
@@ -779,7 +845,7 @@ function evidenceControls(item) {
 
 function labelFor(key) {
   if (fields[key]) return fields[key];
-  if (key.startsWith("context.")) return contexts[key.slice(8)] ?? "Клинические уточнения";
+  if (key.startsWith("context.")) return contextLabels[key.slice(8)] ?? "Клинические уточнения";
   if (key.startsWith("observations.")) return fields[key.split(".").slice(0, 2).join(".")] ?? "Анализы и измерения";
   if (key.endsWith(".identity")) return "Название и форма препарата";
   if (key.endsWith(".phase")) return "Начало или продолжение лечения";
@@ -805,6 +871,13 @@ function findingCard(item, heading = "h3") {
       minimum + "–" + maximum : minimum != null ? "от " + minimum : "до " + maximum;
     result.append(node("p", "В назначении " + item.facts.daily_mg + " мг/сут. По тезису КР — " +
       constraint + " мг/сут.", "notes"));
+  }
+  if (item.code === "target_inside" || item.code === "target_outside") {
+    const measured = item.facts.measurement;
+    const value = Number(measured.value).toLocaleString("ru-RU");
+    const bounds = item.facts.bounds.map(item => item.toLocaleString("ru-RU")).join("–");
+    result.append(node("p", "Значение " + value + " · Диапазон по КР " + bounds + " · " +
+      (item.facts.outside ? "вне диапазона" : "в диапазоне"), "notes"));
   }
   if (item.completed !== null && item.completed !== undefined) {
     result.append(node("p", item.completed ? "Выполнение указано" : "Сведения о выполнении отсутствуют", "notes"));
@@ -856,6 +929,9 @@ function renderReport(value) {
   const scope = node("details", "", "editor-group scope");
   scope.id = "sources";
   scope.append(node("summary", "Проверенные разделы КР"),
+    node("p", value.clinical_review === "expert_reviewed" ?
+      "Для этой версии зафиксирована экспертная проверка." :
+      "Клиническая экспертная проверка этой версии пока не зафиксирована.", "notes"),
     node("p", "Диагнозы: " + (value.diagnoses.join(", ") || "сведения отсутствуют"), "scope-title"));
   if (value.unsupported_diagnoses.length) {
     scope.append(node("p", "За границами базы: " + value.unsupported_diagnoses.join(", ")));
@@ -1148,15 +1224,16 @@ async function openDemo(event) {
   const control = event.currentTarget;
   const call = ++operation;
   const notice = byId("welcome-message");
-  const therapy = control.id === "demo-therapy";
+  const demoKind = {"demo-therapy": ["/therapy", "Учебный пример с взаимодействиями"],
+                    "demo-gout": ["/gout", "Учебный пример с подагрой"]}[control.id] ?? ["","Учебный пример"];
   control.disabled = true;
   notice.hidden = false;
   notice.textContent = "Загружается пример…";
   try {
-    const response = await fetch("/api/v1/demo" + (therapy ? "/therapy" : ""));
+    const response = await fetch("/api/v1/demo" + demoKind[0]);
     if (!response.ok) throw new Error();
     const example = await response.json();
-    if (call === operation) startCase(example, therapy ? "Учебный пример с взаимодействиями" : "Учебный пример");
+    if (call === operation) startCase(example, demoKind[1]);
   } catch {
     if (call === operation) notice.textContent = "Не удалось открыть пример. Попробуйте ещё раз.";
   } finally {
@@ -1165,6 +1242,7 @@ async function openDemo(event) {
 }
 byId("demo").addEventListener("click", openDemo);
 byId("demo-therapy").addEventListener("click", openDemo);
+byId("demo-gout").addEventListener("click", openDemo);
 
 for (const link of document.querySelectorAll("a[data-view]")) {
   link.addEventListener("click", event => {

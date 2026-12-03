@@ -10,12 +10,12 @@ from .source_text import name_key
 MEASURES = {
     "egfr": "mL/min/1.73m2", "creatinine_clearance": "mL/min",
     "sbp": "mmHg", "dbp": "mmHg", "hba1c": "%", "lvef": "%",
-    "uacr": "mg/mmol", "potassium": "mmol/L",
+    "uacr": "mg/mmol", "potassium": "mmol/L", "inr": "ratio", "ldl_c": "mmol/L",
 }
 UNIT_ALIASES = {
     "мл/мин/1,73м2": "ml/min/1.73m2", "мл/мин/1.73м2": "ml/min/1.73m2",
     "мл/мин": "ml/min", "ммрт.ст.": "mmhg", "ммртст": "mmhg",
-    "мг/ммоль": "mg/mmol", "ммоль/л": "mmol/l",
+    "мг/ммоль": "mg/mmol", "ммоль/л": "mmol/l", "ед.": "ratio", "мно": "ratio",
 }
 MASS = {"mg": Decimal(1), "мг": Decimal(1), "g": Decimal(1000), "г": Decimal(1000),
         "mcg": Decimal("0.001"), "ug": Decimal("0.001"), "мкг": Decimal("0.001")}
@@ -500,7 +500,16 @@ def analyze(patient, catalog, digest, *, resolutions=None):
                 details["regimen"] = rule.regimen.model_dump(mode="json", exclude_none=True)
             if rule.target:
                 details.update(target=rule.target, bounds=rule.bounds)
-            recommendations.append(finding("applicable_recommendation", check.title, [check], facts=details))
+            kind = "applicable_recommendation"
+            if rule.kind == "target" and rule.target in MEASURES and rule.bounds:
+                actual, observation, needed = clinical.observation(rule.target, None)
+                if needed:
+                    missing.append(finding("target_missing", check.title, [check], missing=needed, facts=details))
+                else:
+                    beyond = outside_range(actual, *rule.bounds)
+                    kind = "target_outside" if beyond else "target_inside"
+                    details.update(measurement=observation, outside=beyond)
+            recommendations.append(finding(kind, check.title, [check], facts=details))
         if rule.kind == "recommend" and not any(satisfied(o, clinical.ingredients, catalog.groups) for o in rule.alternatives):
             restrictions = [other for other in active if other.kind == "avoid" and other.medication_phase is None]
             blocked = [option for other in restrictions for option in blocked_options(rule, other, catalog.groups)]

@@ -50,13 +50,16 @@ class DmtResponse(Input):
     analysis: Analysis
 
 
-def create_app(db=None, reference_db=None):
+def create_app(db=None, reference_db=None, *, seed=None):
     repository = Repository(db or os.getenv("VERDICT_DB", ROOT / ".verdict" / "catalog.sqlite3"))
     reference = Reference(reference_db or os.getenv("VERDICT_REFERENCE_DB", ROOT / ".verdict" / "reference.sqlite3"))
 
     @asynccontextmanager
     async def lifespan(app):
-        repository.initialize(read_catalog(ROOT / "data" / "catalog.json"))
+        repository.initialize(seed or read_catalog(ROOT / "data" / "catalog.json"))
+        if seed is None:
+            for path in sorted((ROOT / "data" / "versions").glob("*.json")):
+                repository.install(read_catalog(path))
         yield
 
     app = FastAPI(title="ВЕРДИКТ для РЛС ДМТ", version=__version__, lifespan=lifespan)
@@ -258,6 +261,24 @@ def create_app(db=None, reference_db=None):
     @app.get("/api/v1/demo/therapy")
     def demo_therapy():
         return FileResponse(ROOT / "examples" / "therapy.json", media_type="application/json")
+
+    @app.get("/api/v1/demo/gout")
+    def demo_gout():
+        return FileResponse(ROOT / "examples" / "gout.json", media_type="application/json")
+
+    @app.get("/api/v1/knowledge/status")
+    def knowledge_status(version: Key | None = None):
+        catalog, digest = get_catalog(version)
+        bundle, bundle_digest = therapy_snapshot(catalog, digest)
+        totals = {source.id: sum(rule.source == source.id for rule in catalog.rules) for source in catalog.sources}
+        return {
+            "catalog_version": catalog.version, "catalog_sha256": digest, "clinical_review": catalog.clinical_review,
+            "rules": len(catalog.rules), "products": len(catalog.products) + (len(bundle.products) if bundle else 0),
+            "guidelines": [{"id": source.id, "title": source.title, "edition": source.edition,
+                            "diagnoses": source.diagnoses, "rules": totals[source.id]} for source in catalog.sources],
+            "therapy_version": bundle.version if bundle else None, "therapy_sha256": bundle_digest,
+            "interaction_rules": len(bundle.interactions) if bundle else 0,
+        }
 
     @app.get("/api/v1/demo/draft")
     def demo_draft():
