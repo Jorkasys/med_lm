@@ -835,6 +835,18 @@ function renderReport(value) {
   }
   if (value.coverage.length) scope.append(sources);
   else scope.append(node("p", "По переданным диагнозам покрываемые разделы отсутствуют."));
+  if (value.diagnoses.length) {
+    const lookup = node("div", "", "reference-shortcuts");
+    lookup.append(node("p", "Найти КР по МКБ-10"));
+    for (const code of value.diagnoses) {
+      const anchor = node("a", code);
+      anchor.href = "/guidelines?query=" + encodeURIComponent(code);
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      lookup.append(anchor);
+    }
+    scope.append(lookup);
+  }
   const deviations = value.medications.filter(row => row.verdict === "deviates").length;
   const order = {deviates: 0, undetermined: 1, conforms: 2};
   const medications = [...value.medications].sort((a, b) => order[a.verdict] - order[b.verdict]);

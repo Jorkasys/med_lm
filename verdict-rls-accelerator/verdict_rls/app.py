@@ -1,19 +1,23 @@
 from contextlib import asynccontextmanager
 import logging
 import os
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .catalog import ROOT, Passage, Repository, Source, read_catalog
 from .engine import analyze
 from .models import Analysis, AnalysisRequest, Input, Key
+from .reference import Reference
+from .reference_html import render_document
 from .rls import DmtRequest, adapt
 
 logger = logging.getLogger("uvicorn.error")
+Revision = Annotated[str, Path(pattern=r"^\d+_\d+$", max_length=32)]
 
 
 class EvidencePassage(Input):
@@ -41,8 +45,9 @@ class DmtResponse(Input):
     analysis: Analysis
 
 
-def create_app(db=None):
+def create_app(db=None, reference_db=None):
     repository = Repository(db or os.getenv("VERDICT_DB", ROOT / ".verdict" / "catalog.sqlite3"))
+    reference = Reference(reference_db or os.getenv("VERDICT_REFERENCE_DB", ROOT / ".verdict" / "reference.sqlite3"))
 
     @asynccontextmanager
     async def lifespan(app):
@@ -86,6 +91,63 @@ def create_app(db=None):
     @app.get("/", include_in_schema=False)
     def home():
         return FileResponse(web / "index.html")
+
+    @app.get("/guidelines", include_in_schema=False)
+    def guidelines():
+        return FileResponse(web / "guidelines.html")
+
+    @app.get("/guidelines/{revision}", include_in_schema=False, response_class=HTMLResponse)
+    def read_guideline(revision: Revision):
+        value = reference.sections(revision)
+        if value is None:
+            raise HTTPException(404, "Текст этой редакции отсутствует в локальном справочнике")
+        digest, title, sections, status = value
+        return HTMLResponse(render_document(revision, title, sections, status, reference.has_pdf(revision)), headers={
+            "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'self'; base-uri 'none'; form-action 'none'",
+            "ETag": f'"{digest}"',
+        })
+
+    @app.get("/api/v1/reference/summary")
+    def reference_summary():
+        return reference.summary()
+
+    @app.get("/api/v1/reference/icd")
+    def reference_icd(parent_id: int | None = None):
+        return reference.icd(parent_id)
+
+    @app.get("/api/v1/reference/guidelines")
+    def search_guidelines(query: Annotated[str, Query(max_length=160)] = "",
+                          scope: Literal["active", "archive", "all"] = "active",
+                          limit: Annotated[int, Query(ge=1, le=100)] = 25,
+                          offset: Annotated[int, Query(ge=0)] = 0):
+        result = reference.search(query, scope, limit, offset)
+        catalog, _ = get_catalog()
+        by_rules = {rule.source for rule in catalog.rules}
+        for item in result["items"]:
+            item["analysis_coverage"] = item["revision"] in by_rules
+        return result
+
+    @app.get("/api/v1/reference/guidelines/{revision}/document", response_class=Response)
+    def guideline_document(revision: Revision):
+        value = reference.document(revision)
+        if value is None:
+            raise HTTPException(404, "Текст этой редакции отсутствует в локальном справочнике")
+        digest, raw, _ = value
+        return Response(raw, media_type="application/json", headers={
+            "Content-Disposition": f'attachment; filename="guideline-{revision}.json"',
+            "ETag": f'"{digest}"',
+        })
+
+    @app.get("/api/v1/reference/guidelines/{revision}/pdf", response_class=Response)
+    def guideline_pdf(revision: Revision):
+        value = reference.pdf(revision)
+        if value is None:
+            raise HTTPException(404, "PDF этой редакции отсутствует в локальном справочнике")
+        digest, raw = value
+        return Response(raw, media_type="application/pdf", headers={
+            "Content-Disposition": f'inline; filename="guideline-{revision}.pdf"',
+            "ETag": f'"{digest}"',
+        })
 
     @app.get("/health")
     def health():

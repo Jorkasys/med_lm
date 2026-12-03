@@ -1,0 +1,63 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВЕРДИКТ | Клинические рекомендации</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/reference.css">
+  <script type="module" src="/static/guidelines.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">К рабочей области</a>
+  <aside class="rail" aria-label="Навигация ВЕРДИКТа">
+    <a class="brand" href="/" aria-label="ВЕРДИКТ, главная"><span class="brand-mark" aria-hidden="true"></span>
+      <span>ВЕРДИКТ<small>Модуль для РЛС® ДМТ</small></span></a>
+    <nav class="rail-nav" aria-label="Рабочее место">
+      <a href="/">Проверка назначений</a>
+      <a href="/guidelines" aria-current="page">Клинические рекомендации</a>
+    </nav>
+    <div class="rail-footer"><a href="/docs">Документация API</a></div>
+  </aside>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand mobile-brand" href="/" aria-label="ВЕРДИКТ, главная"><span class="brand-mark" aria-hidden="true"></span><span>ВЕРДИКТ</span></a>
+      <span class="product-name">Рабочее место врача</span>
+      <a class="reference-home" href="/">Проверка назначений</a>
+    </header>
+    <main id="workspace" class="reference-main" tabindex="-1">
+      <header class="intro">
+        <div><h1>Клинические рекомендации</h1>
+          <p>Документы из официального Рубрикатора Минздрава. Автопроверка назначений доступна по отдельным тезисам.</p></div>
+      </header>
+      <form class="panel reference-filters">
+        <label for="guideline-query">Название КР или код МКБ-10</label>
+        <div class="reference-search">
+          <input type="search" id="guideline-query" name="query" placeholder="Например, подагра или M10" maxlength="160">
+          <label for="guideline-scope">Статус редакции
+            <select id="guideline-scope" name="scope">
+              <option value="active">Действующие</option>
+              <option value="archive">Архивные</option>
+              <option value="all">Все опубликованные</option>
+            </select>
+          </label>
+          <button type="submit" class="primary">Найти КР</button>
+        </div>
+        <details class="editor-group" id="icd-chapters">
+          <summary>Классы МКБ-10</summary>
+          <div id="icd-results"></div>
+        </details>
+      </form>
+      <p class="notes reference-summary" id="reference-summary"></p>
+      <p id="reference-status" role="status"></p>
+      <div id="guideline-results" class="panel reference-results" hidden></div>
+      <nav class="reference-pagination" aria-label="Страницы рекомендаций" hidden>
+        <button id="reference-prev" type="button">Назад</button>
+        <span id="reference-page"></span>
+        <button id="reference-next" type="button">Далее</button>
+      </nav>
+    </main>
+  </div>
+</body>
+</html>

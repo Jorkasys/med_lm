@@ -291,3 +291,6 @@ input::placeholder { color: #5b6d84 }
 
 .report-nav { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-bottom: .65rem }
 .report-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .88rem; font-weight: 650 }
+
+.reference-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: .45rem }
+.reference-shortcuts > a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .88rem }
