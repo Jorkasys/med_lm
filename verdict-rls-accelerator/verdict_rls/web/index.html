@@ -8,18 +8,14 @@
   <link rel="stylesheet" href="/static/style.css">
   <script type="module" src="/static/app.js"></script>
 </head>
-<body data-view="report">
+<body data-view="home">
   <a class="skip" href="#workspace">К рабочей области</a>
   <aside class="rail" aria-label="Навигация ВЕРДИКТа">
-    <a class="brand" href="/" aria-label="ВЕРДИКТ, главная">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span>ВЕРДИКТ<small>Модуль для РЛС® ДМТ</small></span>
-    </a>
+    <a class="brand" href="/" aria-label="ВЕРДИКТ, главная"><span class="brand-mark" aria-hidden="true"></span>
+      <span>ВЕРДИКТ<small>Модуль для РЛС® ДМТ</small></span></a>
     <nav class="rail-nav" aria-label="Рабочее место">
-      <a href="#results" data-view="report" aria-current="location"><span class="rail-icon icon-report" aria-hidden="true"></span>Результат анализа</a>
-      <a href="#case-input" data-view="data"><span class="rail-icon icon-case" aria-hidden="true"></span>Данные случая</a>
-      <a href="#medications" data-view="report"><span class="rail-icon icon-table" aria-hidden="true"></span>Назначения</a>
-      <a href="#sources" data-view="report"><span class="rail-icon icon-book" aria-hidden="true"></span>Источники КР</a>
+      <a href="#case-input" data-view="data" aria-current="location"><span class="rail-icon icon-case" aria-hidden="true"></span>Данные случая</a>
+      <a href="#results" data-view="report"><span class="rail-icon icon-report" aria-hidden="true"></span>Результат</a>
     </nav>
     <div class="rail-footer">
       <a href="/docs">Документация API</a>
@@ -29,71 +25,98 @@
 
   <div class="shell">
     <header class="topbar">
-      <a class="brand mobile-brand" href="/" aria-label="ВЕРДИКТ, главная">
-        <span class="brand-mark" aria-hidden="true"></span><span>ВЕРДИКТ</span>
-      </a>
+      <a class="brand mobile-brand" href="/" aria-label="ВЕРДИКТ, главная"><span class="brand-mark" aria-hidden="true"></span><span>ВЕРДИКТ</span></a>
       <span class="product-name">Рабочее место врача</span>
-      <div class="top-actions">
-        <button type="button" class="quiet" id="demo">Загрузить демо</button>
-        <button type="button" id="new-case"><span aria-hidden="true">+</span> Новый случай</button>
-      </div>
+      <details class="utilities">
+        <summary>Дополнительно</summary>
+        <nav class="utility-menu" aria-label="Дополнительные действия">
+          <button type="button" class="quiet" id="restart">Новый случай</button>
+          <button type="button" class="quiet" id="import-action">Импорт JSON</button>
+          <input type="file" id="import" accept=".json,application/json" hidden>
+          <a class="mobile-result" href="#results" data-view="report">Результат анализа</a>
+          <button type="button" class="quiet" id="json-mode">Редактор JSON</button>
+          <a href="/docs">Документация API</a>
+        </nav>
+      </details>
     </header>
 
     <main id="workspace" tabindex="-1">
       <header class="intro">
-        <div>
-          <h1>Проверка назначений</h1>
-          <p>Анализ терапии по клиническим рекомендациям Минздрава</p>
-        </div>
-        <span id="case-badge" class="case-badge">Демонстрационный случай</span>
+        <div><h1>Проверка назначений</h1>
+          <p>Проверка лекарств по клиническим рекомендациям Минздрава.</p></div>
+        <span id="case-badge" class="case-badge" hidden></span>
       </header>
 
-      <nav class="mobile-switch" aria-label="Раздел случая">
-        <a href="#case-input" data-view="data">Данные случая</a>
-        <a href="#results" data-view="report" aria-current="location">Результат</a>
-      </nav>
+      <section id="welcome" class="welcome panel" aria-labelledby="welcome-title">
+        <div class="welcome-content">
+          <h2 id="welcome-title" tabindex="-1">Начните с нового случая</h2>
+          <p>Возьмите выписку с диагнозами, список назначений и результаты анализов, если они есть. Сервис подскажет, куда перенести каждое значение.</p>
+          <div class="welcome-actions">
+            <button type="button" class="primary" id="new-case">Новый случай</button>
+            <button type="button" id="demo">Посмотреть пример</button>
+          </div>
+          <p id="welcome-message" class="notes" role="status" hidden></p>
+        </div>
+        <ul class="welcome-list" aria-label="Данные для проверки">
+          <li><strong>Выписка</strong><span>Диагнозы, стадия или степень, если указаны</span></li>
+          <li><strong>Назначения</strong><span>Названия лекарств, дозы и кратность</span></li>
+          <li><strong>Анализы</strong><span>Значения с единицами и датой измерения</span></li>
+        </ul>
+      </section>
 
-      <div class="workspace">
-        <section class="input-panel panel" id="case-input" aria-labelledby="input-title">
-          <header class="panel-top">
-            <h2 id="input-title">Данные случая</h2>
-            <label class="file-button" for="import">Импорт JSON</label>
-            <input type="file" id="import" accept=".json,application/json" class="sr-only">
-          </header>
-          <div class="switcher" role="group" aria-label="Способ ввода">
-            <button type="button" id="form-mode" aria-pressed="true">Форма</button>
-            <button type="button" id="json-mode" aria-pressed="false">JSON</button>
-          </div>
-          <div id="error" class="error" role="alert" tabindex="-1" hidden></div>
-          <div id="form"></div>
-          <div id="json-panel" hidden>
-            <label for="json">Запрос JSON</label>
-            <textarea id="json" spellcheck="false" rows="18"></textarea>
-          </div>
-        </section>
-
-        <section class="results" id="results" aria-labelledby="results-title" aria-busy="false" tabindex="-1">
-          <header class="panel-top result-header">
-            <div>
-              <h2 id="results-title">Результат анализа</h2>
-              <p id="report-status" role="status">Загружается демонстрационный случай</p>
-            </div>
-            <button id="export" type="button" disabled>Скачать JSON</button>
-          </header>
-          <div id="report-placeholder" class="report-placeholder panel" hidden>
-            <strong id="placeholder-title"></strong>
-            <p id="placeholder-text"></p>
-          </div>
-          <div id="report"></div>
-        </section>
+      <div id="case-input" hidden>
+        <nav class="wizard-progress" aria-label="Шаги заполнения">
+          <ol id="step-list"></ol>
+        </nav>
+        <div class="workspace wizard-layout">
+          <section class="input-panel panel" aria-labelledby="input-title">
+            <header class="step-header">
+              <h2 id="input-title" tabindex="-1"></h2>
+              <p id="step-help"></p>
+            </header>
+            <div id="error" class="error" role="alert" tabindex="-1" hidden></div>
+            <div id="form"></div>
+            <div id="review" hidden></div>
+          </section>
+          <aside class="panel case-summary" aria-labelledby="summary-title">
+            <h2 id="summary-title">Сводка случая</h2>
+            <div id="draft-summary"></div>
+          </aside>
+        </div>
       </div>
+
+      <section class="results" id="results" aria-labelledby="results-title" aria-busy="false" tabindex="-1" hidden>
+        <header class="panel-top result-header">
+          <div><h2 id="results-title">Результат анализа</h2><p id="report-status" role="status"></p></div>
+          <button id="export" type="button" disabled>Скачать JSON</button>
+        </header>
+        <nav class="report-nav" id="report-nav" aria-label="Разделы отчёта" hidden>
+          <a href="#medications">Назначения</a><a href="#sources">Источники КР</a>
+        </nav>
+        <div id="report-placeholder" class="report-placeholder panel" hidden>
+          <strong id="placeholder-title"></strong><p id="placeholder-text"></p>
+        </div>
+        <div id="report"></div>
+      </section>
     </main>
 
-    <footer class="action-bar" aria-label="Действия по случаю">
-      <span id="action-status">Подготовка случая</span>
-      <button class="primary" type="button" id="analyze">Проверить назначения</button>
+    <footer class="action-bar" aria-label="Действия по случаю" hidden>
+      <button type="button" id="back">Назад</button>
+      <span id="action-status"></span>
+      <button class="primary" type="button" id="analyze">Далее</button>
     </footer>
   </div>
+
+  <dialog id="json-dialog" aria-labelledby="json-title">
+    <h2 id="json-title">Редактор JSON</h2>
+    <label for="json">Данные случая в формате JSON</label>
+    <textarea id="json" spellcheck="false" rows="16"></textarea>
+    <p id="json-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" id="json-close">Отмена</button>
+      <button class="primary" type="button" id="json-apply">Открыть случай</button>
+    </div>
+  </dialog>
   <template id="row-tools"><button type="button" class="remove" aria-label="Удалить строку">×</button></template>
 </body>
 </html>

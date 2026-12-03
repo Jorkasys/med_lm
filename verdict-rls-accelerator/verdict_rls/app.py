@@ -24,6 +24,17 @@ class EvidencePassage(Input):
     passage: Passage
 
 
+class ProductOption(Input):
+    label: str
+    aliases: list[str]
+    formulation: Key | None = None
+
+
+class InputOptions(Input):
+    catalog_version: str
+    medications: list[ProductOption]
+
+
 class DmtResponse(Input):
     warnings: list[str]
     mapped_terms: dict[str, str]
@@ -80,6 +91,15 @@ def create_app(db=None):
     def health():
         catalog, digest = get_catalog()
         return {"status": "ok", "catalog_version": catalog.version, "sha256": digest}
+
+    @app.get("/api/v1/input-options", response_model=InputOptions)
+    def input_options(version: Key | None = None):
+        catalog, _ = get_catalog(version)
+        return InputOptions(
+            catalog_version=catalog.version,
+            medications=[ProductOption(label=row.label, aliases=row.aliases, formulation=row.formulation)
+                         for row in catalog.products],
+        )
 
     @app.get("/api/v1/demo")
     def demo():

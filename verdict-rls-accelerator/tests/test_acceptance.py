@@ -75,6 +75,19 @@ class Acceptance(unittest.TestCase):
         self.patient["context"].update(symptomatic_hf=True, confirmed_hf=True,
                                        stable_chronic_care=True, sglt2_contraindications_reviewed_absent=True)
 
+    def test_input_options_follow_requested_catalog(self):
+        before = self.client.get("/health").json()
+        response = self.client.get("/api/v1/input-options")
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["catalog_version"], before["catalog_version"])
+        self.assertTrue(any("метформин" in entry["label"].lower() for entry in result["medications"]))
+        pinned = self.client.get("/api/v1/input-options", params={"version": before["catalog_version"]})
+        self.assertEqual(pinned.json(), result)
+        unknown = self.client.get("/api/v1/input-options", params={"version": "unavailable"})
+        self.assertEqual(unknown.status_code, 404)
+        self.assertEqual(self.client.get("/health").json(), before)
+
     def test_01_demo_three_verdicts(self):
         report = self.run_analysis()
         self.assertEqual(["conforms", "deviates", "undetermined"], verdicts(report))
