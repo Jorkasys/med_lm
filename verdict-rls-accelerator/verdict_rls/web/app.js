@@ -524,7 +524,7 @@ function sections() {
   };
   const patientPanel = append(node("div"), grid(
     field(patient, "age_years", "Возраст, лет", {type:"number",placeholder:"Полных лет"}),
-    field(patient, "sex", "Пол", {values:{"":"Не указан",female:"Женский",male:"Мужской",other:"Другой",unknown:"Неизвестен"}})),
+    field(patient, "sex", "Пол", {values:{male:"Мужской",female:"Женский"}})),
     append(node("div", "", "form-section"), node("h3", "Диагнозы из выписки"),
       node("p", "Выберите предложенный диагноз или введите код из выписки. Сервис не определяет диагноз по симптомам.", "notes"),
       rows(patient,"diagnoses","Диагноз",()=>({icd10:""}),diagnosisFields), completeness), advanced, ...extra);
