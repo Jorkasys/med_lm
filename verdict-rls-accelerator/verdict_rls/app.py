@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from ipaddress import ip_address
 import logging
 import os
@@ -21,6 +22,7 @@ from .integrations import (
     MIS_SYSTEMS, ImportedCase, ImportWarning, MisJsonRequest, MisReport, MisRlsRequest, OnecRequest, adapt_onec,
 )
 from .models import Analysis, AnalysisRequest, Input, Key
+from .reference_update import refresh_reference, sync_status
 from .reference import Reference
 from .reference_html import render_document
 from .rls import DmtRequest, adapt
@@ -57,7 +59,7 @@ class DmtResponse(Input):
     analysis: Analysis
 
 
-def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None):
+def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None, auto_sync=False):
     repository = Repository(db or os.getenv("VERDICT_DB", ROOT / ".verdict" / "catalog.sqlite3"))
     reference = Reference(reference_db or os.getenv("VERDICT_REFERENCE_DB", ROOT / ".verdict" / "reference.sqlite3"))
 
@@ -68,7 +70,14 @@ def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None):
         if seed is None:
             for path in sorted((ROOT / "data" / "versions").glob("*.json")):
                 repository.install(read_catalog(path))
-        yield
+        updater = asyncio.create_task(refresh_reference(reference.path)) if auto_sync else None
+        try:
+            yield
+        finally:
+            if updater:
+                updater.cancel()
+                with suppress(asyncio.CancelledError):
+                    await updater
 
     app = FastAPI(title="ВЕРДИКТ для РЛС ДМТ", version=__version__, lifespan=lifespan)
     web = ROOT / "verdict_rls" / "web"
@@ -279,7 +288,25 @@ def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None):
 
     @app.get("/api/v1/reference/summary")
     def reference_summary():
-        return reference.summary()
+        return reference.summary() | {"sync": sync_status(reference.path)}
+
+    @app.get("/api/v1/reference/rule-review")
+    def reference_rule_review():
+        catalog, _ = get_catalog()
+        items = []
+        checked_at = reference.summary()["updated_at"]
+        if checked_at:
+            with reference.read() as db:
+                for source in catalog.sources:
+                    editions = [row[0] for row in db.execute(
+                        "SELECT revision FROM guidelines WHERE status=0 AND revision GLOB ? ORDER BY revision",
+                        (source.id.split("_")[0] + "_*",),
+                    )]
+                    saved = db.execute("SELECT sha256 FROM documents WHERE revision=?", (source.id,)).fetchone()
+                    if source.id not in editions or (saved and saved[0] != source.upstream_sha256):
+                        items.append({"source": source.id, "active_editions": editions,
+                                      "rules": [r.id for r in catalog.rules if r.source == source.id]})
+        return {"catalog_version": catalog.version, "reference_updated_at": checked_at, "items": items}
 
     @app.get("/api/v1/reference/icd")
     def reference_icd(parent_id: int | None = None):
@@ -399,4 +426,4 @@ def create_app(db=None, reference_db=None, *, seed=None, fhir_map=None):
     return app
 
 
-app = create_app()
+app = create_app(auto_sync=os.getenv("VERDICT_REFERENCE_AUTO_SYNC", "1") == "1")

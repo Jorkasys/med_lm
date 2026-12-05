@@ -66,12 +66,13 @@ def published_registry():
     return sha256(raw).hexdigest(), records
 
 
-def import_index(db):
+def import_index(db, *, invalidate_changed=False):
     registry_sha, registry = published_registry()
     raw, icd = source("GetMkbRefList")
     if not icd or len({row["Id"] for row in icd}) != len(icd):
         raise ValueError("The ICD-10 index is empty or contains duplicate IDs")
     with db:
+        db.execute("CREATE TABLE IF NOT EXISTS fingerprints (revision TEXT PRIMARY KEY, digest TEXT)")
         db.execute("DELETE FROM mapping")
         db.execute("DELETE FROM guidelines")
         db.execute("DELETE FROM icd")
@@ -82,6 +83,12 @@ def import_index(db):
             revision = row["CodeVersion"]
             if not re.fullmatch(r"\d+_\d+", revision):
                 raise ValueError(f"Unexpected revision ID: {revision}")
+            fingerprint = sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+            previous = db.execute("SELECT digest FROM fingerprints WHERE revision=?", (revision,)).fetchone()
+            if invalidate_changed and previous and previous[0] != fingerprint:
+                db.execute("DELETE FROM documents WHERE revision=?", (revision,))
+                db.execute("DELETE FROM original_pdfs WHERE revision=?", (revision,))
+            db.execute("INSERT OR REPLACE INTO fingerprints VALUES (?, ?)", (revision, fingerprint))
             db.execute("INSERT INTO guidelines VALUES (?, ?, ?, ?, ?, ?)", (
                 revision, row["Name"].strip(), search_key(row["Name"]), row["Status"],
                 row["AgeCategory"], row["PublishDateStr"],
@@ -110,17 +117,26 @@ def fetch_document(revision):
         time.sleep(0.35)
 
 
+class UnavailableSourcePDF(ValueError):
+    """The upstream response contains no complete PDF file."""
+
+
 def fetch_pdf(revision):
     try:
-        raw = source("GetClinrecPdf", id=revision, binary=True)
+        try:
+            raw = source("GetClinrecPdf", id=revision, binary=True)
+        except HTTPError as error:
+            if error.code not in {404, 410, 500}:
+                raise
+            raise UnavailableSourcePDF(f"PDF endpoint returned HTTP {error.code}") from error
         if not raw.startswith(b"%PDF-") or b"%%EOF" not in raw[-4096:]:
-            raise ValueError("The Rubricator did not return a complete PDF")
+            raise UnavailableSourcePDF("The Rubricator did not return a complete PDF")
         return revision, sha256(raw).hexdigest(), raw
     finally:
         time.sleep(0.35)
 
 
-def download(db, workers, refresh, scope, table, fetch):
+def download(db, workers, refresh, scope, table, fetch, progress=None, unavailable_pdfs=None):
     query = "SELECT revision FROM guidelines g"
     clauses = []
     if not refresh:
@@ -130,12 +146,20 @@ def download(db, workers, refresh, scope, table, fetch):
     if clauses:
         query += " WHERE " + " AND ".join(clauses)
     revisions = [row[0] for row in db.execute(query + " ORDER BY status, published DESC, revision")]
+    if progress:
+        progress(0, len(revisions), 0)
     failures = 0
     with ThreadPoolExecutor(max_workers=workers) as pool:
         tasks = {pool.submit(fetch, revision): revision for revision in revisions}
         for done, task in enumerate(as_completed(tasks), 1):
             try:
                 document = task.result()
+            except UnavailableSourcePDF as error:
+                if unavailable_pdfs is None:
+                    failures += 1
+                else:
+                    unavailable_pdfs[tasks[task]] = str(error)
+                print(f"{tasks[task]}: {error}", flush=True)
             except Exception as error:
                 failures += 1
                 print(f"{tasks[task]}: {type(error).__name__}: {error}", flush=True)
@@ -143,7 +167,9 @@ def download(db, workers, refresh, scope, table, fetch):
                 with db:
                     db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?, ?, ?)", document)
             if done % 25 == 0 or done == len(revisions):
-                print(f"{table}: {done-failures}/{len(revisions)} fetched. Errors: {failures}", flush=True)
+                if progress:
+                    progress(done, len(revisions), failures)
+                print(f"{table}: {done}/{len(revisions)} processed. Errors: {failures}", flush=True)
     return bool(failures)
 
 

@@ -13,6 +13,7 @@ let operation = 0;
 let offset = 0;
 let browseQuery = "";
 let browseScope = "active";
+let lastSnapshot;
 
 function element(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -86,15 +87,36 @@ async function readSummary() {
     const response = await fetch("/api/v1/reference/summary");
     if (!response.ok) throw new Error();
     const data = await response.json();
+    const snapshot = [data.updated_at, data.active_texts, data.archive_texts, data.active_pdfs, data.archive_pdfs].join("|");
+    if (lastSnapshot !== undefined && lastSnapshot !== snapshot) {
+      search();
+      delete chapterResults.dataset.loaded;
+      if (chapters.open) loadCodes(chapterResults);
+    }
+    lastSnapshot = snapshot;
+    const sync = data.sync;
+    const phases = {index:"Проверяем список КР и МКБ-10.", documents:"Загружаем тексты КР.",
+      original_pdfs:"Загружаем PDF.", publishing:"Сохраняем обновление.", ready:"Обновление завершено.",
+      partial_pdf:"Тексты КР загружены.",
+      failed:"Обновление прервано. Сервис повторит попытку."};
+    const progress = sync?.total ? " Обработано " + sync.done + " из " + sync.total + "." : "";
+    const completeAt = data.last_complete_at || (sync?.phase === "ready" ? sync.at : null);
+    const success = completeAt ? " Последняя полная загрузка: " + new Date(completeAt).toLocaleString("ru-RU") + "." : "";
+    const message = sync ? " " + phases[sync.phase] + progress + " Последняя попытка: " +
+      new Date(sync.at).toLocaleString("ru-RU") + "." : "";
     if (!data.updated_at) {
-      target.textContent = "Локальный справочник пока не загружен.";
+      target.textContent = "Локальный справочник пока не загружен." + message;
       return;
     }
+    const unavailable = Object.keys(JSON.parse(data.unavailable_pdfs_json || "{}"));
+    const missing = unavailable.length ? " Оригинал PDF недоступен в Рубрикаторе для редакций " +
+      unavailable.join(", ") + ". Откройте локальный текст КР." : "";
     const published = data.active + data.archive;
     const texts = data.active_texts + data.archive_texts;
     const pdfs = data.active_pdfs + data.archive_pdfs;
     target.textContent = "Действующие редакции — " + data.active + ", архивные — " + data.archive +
-      ". Офлайн-текст: " + texts + " из " + published + ". PDF: " + pdfs + " из " + published + ".";
+      ". Офлайн-текст: " + texts + " из " + published + ". PDF: " + pdfs + " из " + published + ". Список от " +
+      new Date(data.updated_at).toLocaleString("ru-RU") + "." + success + message + missing;
   } catch {
     target.textContent = "Состояние локального справочника недоступно.";
   }
@@ -166,3 +188,5 @@ const params = new URLSearchParams(location.search);
 query.value = params.get("query") ?? "";
 scope.value = ["archive", "all"].includes(params.get("scope")) ? params.get("scope") : "active";
 applySearch(false);
+
+setInterval(readSummary, 30000);
